@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f0f; --card: #1a1a2e; --card-hover: #1f1f3a;
+    --accent: #ff0050; --accent2: #00d4ff; --accent3: #7c3aed; --accent4: #10b981;
+    --text: #e4e4e7; --text-muted: #9ca3af; --border: #2d2d44;
+    --header-bg: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    --table-hover: rgba(255,255,255,0.02); --table-head-bg: rgba(255,255,255,0.04);
+    --grid-color: #2d2d44; --chart-text: #9ca3af;
+  }
+  [data-theme="light"] {
+    --bg: #f3f4f6; --card: #ffffff; --card-hover: #f9fafb;
+    --text: #1f2937; --text-muted: #6b7280; --border: #e5e7eb;
+    --header-bg: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+    --table-hover: rgba(0,0,0,0.02); --table-head-bg: rgba(0,0,0,0.04);
+    --grid-color: #e5e7eb; --chart-text: #6b7280;
+  }
+  [data-theme="light"] .video-stat-item .val { color: #111827; }
+  [data-theme="light"] .insight-card h4 { color: #111827; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+  .header { background: var(--header-bg); border-bottom: 1px solid var(--border); padding: 20px 32px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; transition: background 0.3s, border-color 0.3s; }
+  .header svg { width: 40px; height: 40px; }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .period { background: rgba(255,0,80,0.15); color: var(--accent); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+
+  .theme-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); font-size: 13px; color: var(--text); transition: all 0.3s; }
+  .theme-toggle:hover { border-color: var(--accent); }
+  .theme-toggle .toggle-track { width: 36px; height: 20px; border-radius: 10px; background: var(--border); position: relative; transition: background 0.3s; }
+  .theme-toggle .toggle-knob { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); position: absolute; top: 2px; left: 2px; transition: transform 0.3s; }
+  [data-theme="light"] .theme-toggle .toggle-knob { transform: translateX(16px); }
+  [data-theme="light"] .theme-toggle .toggle-track { background: var(--accent2); }
+
+  .date-filter { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); font-size: 13px; transition: all 0.3s; }
+  .date-filter label { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+  .date-filter input[type="date"] { background: transparent; border: none; color: var(--text); font-size: 13px; font-family: inherit; cursor: pointer; outline: none; }
+  .date-filter input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+  [data-theme="light"] .date-filter input[type="date"]::-webkit-calendar-picker-indicator { filter: none; }
+
+  .status-bar { padding: 8px 32px; font-size: 12px; color: var(--text-muted); background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-dot.ok { background: #10b981; }
+  .status-dot.err { background: #ef4444; }
+  .status-dot.loading { background: #f59e0b; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .tabs { display: flex; gap: 0; background: var(--card); border-bottom: 1px solid var(--border); padding: 0 32px; overflow-x: auto; transition: background 0.3s, border-color 0.3s; }
+  .tab { padding: 14px 24px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-muted); border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .content { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: transform 0.2s, border-color 0.2s, background 0.3s; }
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 30px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .chart-full { margin-bottom: 20px; }
+  .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: background 0.3s, border-color 0.3s; }
+  .chart-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+  .chart-box canvas { max-height: 320px; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { text-align: left; padding: 10px 12px; background: var(--table-head-bg); color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .data-table tr:hover td { background: var(--table-hover); }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .bar-fill { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+
+  .insight-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; border-left: 4px solid var(--accent); transition: background 0.3s, border-color 0.3s; }
+  .insight-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--accent2); }
+  .insight-card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  .video-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; transition: background 0.3s, border-color 0.3s; }
+  .video-card h4 { font-size: 14px; margin-bottom: 12px; }
+  .video-stats { display: flex; gap: 24px; flex-wrap: wrap; }
+  .video-stat-item { display: flex; flex-direction: column; }
+  .video-stat-item .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+  .video-stat-item .val { font-size: 20px; font-weight: 700; color: var(--accent2); }
+
+  .chart-toggle { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .toggle-btn { padding: 6px 16px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.2s; font-family: inherit; }
+  .toggle-btn:hover { color: var(--text); }
+  .toggle-btn.active { background: var(--accent); color: #fff; }
+
+  @media (max-width: 768px) { .chart-row { grid-template-columns: 1fr; } .content { padding: 16px; } .header { padding: 16px; } .tabs { padding: 0 16px; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ── KPI delta indicator ── */
+  .kpi-delta { font-size: 12px; font-weight: 600; margin-top: 5px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; }
+  .kpi-delta.up   { background: rgba(16,185,129,0.12); color: #10b981; }
+  .kpi-delta.down { background: rgba(239,68,68,0.12);  color: #ef4444; }
+  .kpi-delta.flat { background: rgba(156,163,175,0.12); color: var(--text-muted); }
+
+  /* ── Calendar heatmap ── */
+  .cal-outer { overflow-x: auto; padding-bottom: 4px; }
+  .cal-container { display: inline-flex; gap: 0; align-items: flex-start; min-width: max-content; }
+  .cal-y-labels { display: flex; flex-direction: column; gap: 0; padding-top: 22px; margin-right: 6px; }
+  .cal-y-label { font-size: 10px; color: var(--text-muted); height: 16px; line-height: 16px; text-align: right; }
+  .cal-body { display: flex; flex-direction: column; gap: 0; }
+  .cal-month-row { display: flex; gap: 3px; height: 22px; align-items: flex-end; padding-bottom: 4px; }
+  .cal-month-label { font-size: 10px; color: var(--text-muted); }
+  .cal-weeks-row { display: flex; gap: 3px; }
+  .cal-week { display: flex; flex-direction: column; gap: 3px; }
+  .cal-cell { width: 16px; height: 16px; border-radius: 3px; cursor: default; transition: transform 0.1s; position: relative; }
+  .cal-cell:hover { transform: scale(1.3); z-index: 5; }
+  .cal-cell.empty { background: transparent !important; cursor: default; }
+  .cal-cell.out-range { background: rgba(255,255,255,0.04) !important; }
+  .cal-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
+  .cal-legend-cells { display: flex; gap: 3px; }
+  .cal-legend-cell { width: 12px; height: 12px; border-radius: 2px; }
+
+  /* ── Channel health score ── */
+  .health-wrap { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .health-ring { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+  .health-ring svg { transform: rotate(-90deg); width: 110px; height: 110px; }
+  .health-ring .score-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .health-ring .score-num { font-size: 30px; font-weight: 800; }
+  .health-ring .score-grade { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .health-breakdown { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 220px; }
+  .health-item { display: flex; align-items: center; gap: 10px; }
+  .health-item-label { width: 160px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .health-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .health-bar-fill { height: 6px; border-radius: 3px; transition: width 0.6s ease; }
+  .health-item-score { width: 32px; text-align: right; font-weight: 700; font-size: 12px; }
+
+  /* ── Insight card variants ── */
+  .insight-section-header { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; }
+  .insight-section-header span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+  .insight-section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .insight-card.good   { border-left-color: #10b981; }
+  .insight-card.warn   { border-left-color: #f59e0b; }
+  .insight-card.action { border-left-color: #7c3aed; }
+  .insight-card.alert  { border-left-color: #ef4444; }
+  .insight-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-good   { background: rgba(16,185,129,0.15);  color: #10b981; }
+  .badge-warn   { background: rgba(245,158,11,0.15);  color: #f59e0b; }
+  .badge-action { background: rgba(124,58,237,0.15);  color: #a78bfa; }
+  .badge-alert  { background: rgba(239,68,68,0.15);   color: #f87171; }
+  .insight-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .insight-card p  { font-size: 13px; line-height: 1.65; color: var(--text-muted); }
+  .insight-stat { display: inline-flex; align-items: center; gap: 4px; background: var(--table-head-bg); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; margin: 4px 4px 0 0; color: var(--text); }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="header">
+  <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#FF0050"/><polygon points="16,12 16,28 30,20" fill="white"/></svg>
+  <div>
+    <h1>YouTube Analytics Dashboard</h1>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">Live from CSV Data</div>
+  </div>
+  <div class="header-right">
+    <div class="date-filter">
+      <label>From:</label><input type="date" id="dateFrom">
+      <label>To:</label><input type="date" id="dateTo">
+    </div>
+    <div class="theme-toggle" onclick="toggleTheme()">
+      <span id="themeIcon">&#9790;</span>
+      <div class="toggle-track"><div class="toggle-knob"></div></div>
+      <span id="themeLabel">Dark</span>
+    </div>
+    <div class="period" id="periodBadge">Loading...</div>
+  </div>
+</div>
+
+<div class="status-bar" id="statusBar">
+  <span class="status-dot loading" id="statusDot"></span>
+  <span id="statusText">Loading CSV files...</span>
+</div>
+
+<div class="tabs" id="tabsBar">
+  <div class="tab active" onclick="showTab('overview',this)">Overview</div>
+  <div class="tab" onclick="showTab('videos',this)">Video Performance</div>
+  <div class="tab" onclick="showTab('traffic',this)">Traffic Sources</div>
+  <div class="tab" onclick="showTab('audience',this)">Audience</div>
+  <div class="tab" onclick="showTab('discovery',this)">Discovery</div>
+  <div class="tab" onclick="showTab('retention',this)">Retention</div>
+  <div class="tab" onclick="showTab('insights',this)">Key Insights</div>
+</div>
+
+<div class="content">
+  <div class="tab-panel active" id="tab-overview">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>Daily Views & Engaged Views</h3><canvas id="dailyViewsChart"></canvas></div>
+      <div class="chart-box"><h3>Daily Watch Time (hours)</h3><canvas id="dailyWatchTimeChart"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>Subscribers Gained / Lost by Day</h3><canvas id="subsChart"></canvas></div>
+      <div class="chart-box"><h3>Avg View Duration by Day (seconds)</h3><canvas id="avgDurationChart"></canvas></div>
+    </div>
+    <div class="chart-full"><div class="chart-box"><h3>Daily Views Calendar</h3><div id="calendarHeatmap" class="cal-outer"></div></div></div>
+    <div class="chart-full"><div class="chart-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="margin-bottom:0">Views by Day of Week</h3><div class="chart-toggle" id="dowToggle"><button class="toggle-btn active" onclick="setDowView('chart',this)">Chart</button><button class="toggle-btn" onclick="setDowView('table',this)">Table</button></div></div><div id="dowChartWrap"><canvas id="dowChart"></canvas></div><div id="dowTable" style="display:none"></div></div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-videos">
+    <div id="videoCards"></div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>Views by Video</h3><canvas id="videoViewsChart"></canvas></div>
+      <div class="chart-box"><h3>Engagement Comparison</h3><canvas id="videoEngagementChart"></canvas></div>
+    </div>
+    <div class="chart-full"><div class="chart-box"><h3>Day-by-Day Views per Video</h3><div id="videoDayMatrix" style="overflow-x:auto"></div></div></div>
+    <div class="chart-full"><div class="chart-box"><h3>First 48 Hours Velocity</h3><canvas id="velocityChart" style="max-height:340px"></canvas></div></div>
+    <div class="chart-full"><div class="chart-box"><h3>Engagement Scorecard</h3><div id="engagementScorecard"></div></div></div>
+    <div class="chart-full"><div class="chart-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="margin-bottom:0">Engagement Funnel per Video</h3><div class="chart-toggle" id="funnelToggle"><button class="toggle-btn active" onclick="setFunnelView('chart',this)">Chart</button><button class="toggle-btn" onclick="setFunnelView('table',this)">Table</button></div></div><div id="funnelChartWrap"><canvas id="funnelChart" style="max-height:320px"></canvas></div><div id="funnelTable" style="display:none"></div></div></div>
+    <div class="chart-full"><div class="chart-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h3 style="margin-bottom:0">Video Growth Trajectory (Daily Views per Video)</h3><div class="chart-toggle" id="growthToggle"><button class="toggle-btn active" onclick="setGrowthType('line',this)">Line</button><button class="toggle-btn" onclick="setGrowthType('bar',this)">Bar</button></div></div><canvas id="videoGrowthChart" style="max-height:400px"></canvas></div></div>
+    <div class="chart-full"><div class="chart-box"><h3>Traffic Source Breakdown per Video</h3><div id="videoTrafficTable"></div><canvas id="videoTrafficChart" style="max-height:380px;margin-top:16px"></canvas></div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-traffic">
+    <div class="chart-row">
+      <div class="chart-box"><h3>Traffic Source Distribution</h3><canvas id="trafficPieChart"></canvas></div>
+      <div class="chart-box"><h3>Traffic Source Detail</h3><div id="trafficTable"></div></div>
+    </div>
+    <div class="chart-full"><div class="chart-box"><h3>Daily Views by Traffic Source</h3><canvas id="trafficByDayChart"></canvas></div></div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>External Traffic Sources</h3><div id="externalTable"></div></div>
+      <div class="chart-box"><h3>Top Search Terms</h3><div id="searchTable"></div></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-audience">
+    <div class="chart-row">
+      <div class="chart-box"><h3>Country</h3><canvas id="countryChart"></canvas></div>
+      <div class="chart-box"><h3>Device Type</h3><canvas id="deviceChart"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>Operating System</h3><canvas id="osChart"></canvas></div>
+      <div class="chart-box"><h3>Subscriber vs Non-Subscriber</h3><canvas id="subStatusChart"></canvas></div>
+    </div>
+    <div class="chart-box" style="margin-bottom:20px"><h3>Device + OS Breakdown</h3><div id="deviceOsTable"></div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-discovery">
+    <div class="chart-row">
+      <div class="chart-box"><h3>Playback Location</h3><canvas id="playbackChart"></canvas></div>
+      <div class="chart-box"><h3>YouTube Product Split</h3><canvas id="ytProductChart"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>Where Viewers Share Your Videos</h3><canvas id="sharingChart"></canvas><div id="sharingTable" style="margin-top:12px"></div></div>
+      <div class="chart-box"><h3>Top Search Terms</h3><div id="searchTermsTable"></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><h3>External Referrers</h3><canvas id="externalChart"></canvas><div id="externalRefTable" style="margin-top:12px"></div></div>
+      <div class="chart-box"><h3>Browse / Suggested Detail</h3><div id="browseDetailTable"></div></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-retention">
+    <div class="chart-full"><div class="chart-box"><h3>Audience Retention Curves</h3><canvas id="retentionChart" style="max-height:400px"></canvas></div></div>
+    <div class="chart-full"><div class="chart-box"><h3>Relative Retention vs YouTube Average</h3><canvas id="relRetentionChart" style="max-height:400px"></canvas></div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-insights">
+    <div id="insightsContainer"></div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// CSV DATA LOADER ENGINE
+// ===========================
+const CSV_BASE = './youtube_analytics_export/';
+const CSV_FILES = {
+  overview: 'overview_totals.csv',
+  content: 'content_breakdown.csv',
+  dayBreakdown: 'day_breakdown.csv',
+  watchByDay: 'watch_time_by_day.csv',
+  subsByDay: 'subscribers_by_day.csv',
+  trafficByDay: 'traffic_source_by_day.csv',
+  trafficSource: 'insightTrafficSourceType_breakdown.csv',
+  country: 'country_breakdown.csv',
+  device: 'deviceType_breakdown.csv',
+  deviceOs: 'device_os_breakdown.csv',
+  os: 'operatingSystem_breakdown.csv',
+  subStatus: 'subscriber_status_breakdown.csv',
+  engagement: 'engagement_by_video.csv',
+  retention: 'audience_retention_top_videos.csv',
+  searchDetail: 'traffic_source_detail_search.csv',
+  browseDetail: 'traffic_source_detail_browse.csv',
+  externalDetail: 'traffic_source_detail_external.csv',
+  sharing: 'sharing_service_breakdown.csv',
+  playback: 'playback_location_breakdown.csv',
+  contentVid: 'content_breakdown.csv',
+  videoByDay: 'video_views_by_day.csv',
+  videoTrafficSource: 'video_traffic_source.csv',
+  ytProduct: 'youtube_product_breakdown.csv',
+  liveOnDemand: 'live_or_on_demand_breakdown.csv'
+};
+
+let DATA = {};
+let charts = {};
+
+function parseCSV(text) {
+  // Strip BOM
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const result = Papa.parse(text.trim(), { header: true, skipEmptyLines: true, dynamicTyping: true });
+  return result.data;
+}
+
+async function loadCSV(key) {
+  try {
+    const resp = await fetch(CSV_BASE + CSV_FILES[key] + '?t=' + Date.now());
+    if (!resp.ok) return [];
+    const text = await resp.text();
+    return parseCSV(text);
+  } catch(e) { return []; }
+}
+
+async function loadAllData() {
+  setStatus('loading', 'Loading CSV files...');
+  const keys = Object.keys(CSV_FILES);
+  const unique = [...new Set(Object.values(CSV_FILES))];
+  const cache = {};
+  await Promise.all(unique.map(async f => {
+    try {
+      const resp = await fetch(CSV_BASE + f + '?t=' + Date.now());
+      if (resp.ok) cache[f] = await resp.text();
+    } catch(e) {}
+  }));
+
+  let loaded = 0;
+  for (const key of keys) {
+    const text = cache[CSV_FILES[key]];
+    DATA[key] = text ? parseCSV(text) : [];
+    if (text) loaded++;
+  }
+
+  const uniqueLoaded = Object.values(CSV_FILES).filter(f => cache[f]).length;
+  setStatus('ok', `Loaded ${uniqueLoaded} CSV files. Last refresh: ${new Date().toLocaleTimeString()}`);
+  return loaded > 0;
+}
+
+function setStatus(type, msg) {
+  document.getElementById('statusDot').className = 'status-dot ' + type;
+  document.getElementById('statusText').textContent = msg;
+}
+
+// ===========================
+// HELPERS
+// ===========================
+function num(v) { return typeof v === 'number' ? v : parseFloat(v) || 0; }
+function fmt(n) { return n.toLocaleString(); }
+function fmtDay(d) {
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function getGridColor() { return getComputedStyle(document.body).getPropertyValue('--grid-color').trim(); }
+function getChartText() { return getComputedStyle(document.body).getPropertyValue('--chart-text').trim(); }
+const COLORS = ['#ff0050','#00d4ff','#7c3aed','#10b981','#f59e0b','#ec4899','#06b6d4','#8b5cf6','#f43f5e','#14b8a6'];
+
+// ===========================
+// DATE FILTER
+// ===========================
+function getAllDays() {
+  return (DATA.watchByDay || []).map(r => r.day).filter(Boolean).sort();
+}
+
+function setupDateFilter() {
+  const days = getAllDays();
+  if (!days.length) return;
+  const from = document.getElementById('dateFrom');
+  const to = document.getElementById('dateTo');
+  from.min = days[0]; from.max = days[days.length-1];
+  to.min = days[0]; to.max = days[days.length-1];
+  if (!from.value || from.value < days[0]) from.value = days[0];
+  if (!to.value || to.value > days[days.length-1]) to.value = days[days.length-1];
+  updatePeriodBadge();
+}
+
+function getFilteredDays() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  return (DATA.watchByDay || []).filter(d => d.day >= from && d.day <= to);
+}
+
+function getFilteredSubDays() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  return (DATA.subsByDay || []).filter(d => d.day >= from && d.day <= to);
+}
+
+function getFilteredTrafficDays() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  return (DATA.trafficByDay || []).filter(d => d.day >= from && d.day <= to);
+}
+
+function updatePeriodBadge() {
+  const fd = getFilteredDays();
+  if (!fd.length) { document.getElementById('periodBadge').textContent = 'No data'; return; }
+  const first = fd[0].day, last = fd[fd.length-1].day;
+  const yr = first.substring(0,4);
+  document.getElementById('periodBadge').textContent = fmtDay(first) + ' – ' + fmtDay(last) + ', ' + yr;
+}
+
+document.getElementById('dateFrom').addEventListener('change', () => { updatePeriodBadge(); rebuildAll(); });
+document.getElementById('dateTo').addEventListener('change', () => { updatePeriodBadge(); rebuildAll(); });
+
+// ===========================
+// THEME
+// ===========================
+function toggleTheme() {
+  const isLight = document.body.getAttribute('data-theme') === 'light';
+  document.body.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeIcon').innerHTML = isLight ? '&#9790;' : '&#9788;';
+  document.getElementById('themeLabel').textContent = isLight ? 'Dark' : 'Light';
+  rebuildAll();
+}
+
+// ===========================
+// TABS
+// ===========================
+function showTab(name, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ===========================
+// CHART MANAGEMENT
+// ===========================
+function destroyChart(id) { if(charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ===========================
+// KPI
+// ===========================
+function trendDelta(curr, prev) {
+  if (!prev) return '';
+  const pct = ((curr - prev) / prev * 100);
+  const abs = Math.abs(pct);
+  if (abs < 1) return `<span class="kpi-delta flat">→ flat</span>`;
+  const dir = pct > 0;
+  return `<span class="kpi-delta ${dir?'up':'down'}">${dir?'▲':'▼'} ${abs.toFixed(0)}%</span>`;
+}
+
+function updateKPIs() {
+  const fd = getFilteredDays();
+  const sd = getFilteredSubDays();
+  const overview = DATA.overview && DATA.overview[0] ? DATA.overview[0] : {};
+
+  // Split period in half for trend comparison
+  const half = Math.floor(fd.length / 2);
+  const first = fd.slice(0, half);
+  const second = fd.slice(half);
+  const firstSubs = sd.slice(0, Math.floor(sd.length / 2));
+  const secondSubs = sd.slice(Math.floor(sd.length / 2));
+
+  const sumV   = arr => arr.reduce((s,d) => s + num(d.views), 0);
+  const sumWh  = arr => arr.reduce((s,d) => s + num(d.watch_time_hours), 0);
+  const sumWm  = arr => arr.reduce((s,d) => s + num(d.estimatedMinutesWatched), 0);
+  const sumEng = arr => arr.reduce((s,d) => s + num(d.engagedViews), 0);
+
+  const totalViews    = sumV(fd);
+  const totalEngaged  = sumEng(fd);
+  const totalWatchHrs = sumWh(fd);
+  const totalWatchMin = sumWm(fd);
+  const avgDur = fd.length ? Math.round(fd.reduce((s,d) => s + num(d.averageViewDuration), 0) / fd.length) : 0;
+  const subsGained = sd.reduce((s,d) => s + num(d.subscribersGained), 0);
+  const subsLost   = sd.reduce((s,d) => s + num(d.subscribersLost), 0);
+  const engRate = totalViews ? (totalEngaged/totalViews*100).toFixed(1) : '0';
+  const likes    = num(overview.likes)    || 0;
+  const shares   = num(overview.shares)   || 0;
+  const comments = num(overview.comments) || 0;
+  const watchPerView = totalViews ? (totalWatchMin / totalViews).toFixed(1) : '0';
+
+  // Trend deltas (second half vs first half)
+  const dViews = trendDelta(sumV(second),   sumV(first));
+  const dWatch = trendDelta(sumWh(second),  sumWh(first));
+  const dSubs  = trendDelta(
+    secondSubs.reduce((s,d) => s + num(d.subscribersGained), 0),
+    firstSubs.reduce((s,d)  => s + num(d.subscribersGained), 0)
+  );
+  const dEng = trendDelta(
+    second.length ? sumEng(second)/sumV(second) : 0,
+    first.length  ? sumEng(first)/sumV(first)   : 0
+  );
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Views</div>
+      <div class="kpi-value">${fmt(totalViews)}</div>
+      <div class="kpi-sub">${fmt(totalEngaged)} engaged (${engRate}%)</div>
+      ${dViews}
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Watch Time</div>
+      <div class="kpi-value">${totalWatchHrs.toFixed(1)}h</div>
+      <div class="kpi-sub">${fmt(totalWatchMin)} minutes total</div>
+      ${dWatch}
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg View Duration</div>
+      <div class="kpi-value">0:${String(avgDur).padStart(2,'0')}</div>
+      <div class="kpi-sub">${avgDur} seconds per view</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Watch Efficiency</div>
+      <div class="kpi-value">${watchPerView}m</div>
+      <div class="kpi-sub">avg minutes watched per view</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Net Subscribers</div>
+      <div class="kpi-value">+${subsGained-subsLost}</div>
+      <div class="kpi-sub">${subsGained} gained, ${subsLost} lost</div>
+      ${dSubs}
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Likes</div>
+      <div class="kpi-value">${fmt(likes)}</div>
+      <div class="kpi-sub">${totalViews?(likes/totalViews*100).toFixed(1):'0'}% like rate</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Engagement Rate</div>
+      <div class="kpi-value">${engRate}%</div>
+      <div class="kpi-sub">${comments} comments · ${shares} shares</div>
+      ${dEng}
+    </div>
+  `;
+}
+
+// ===========================
+// OVERVIEW CHARTS
+// ===========================
+function buildOverviewCharts() {
+  const fd = getFilteredDays();
+  const sd = getFilteredSubDays();
+  const labels = fd.map(d => fmtDay(d.day));
+  const gc = getGridColor(); const ct = getChartText();
+  Chart.defaults.color = ct; Chart.defaults.borderColor = gc;
+
+  // 7-day moving average
+  const viewsArr = fd.map(d => num(d.views));
+  const avgViews7 = viewsArr.map((_, i) => {
+    const window = viewsArr.slice(Math.max(0, i - 3), i + 4);
+    return +(window.reduce((s,v) => s+v, 0) / window.length).toFixed(0);
+  });
+  // Anomaly: days > 1.5× 7-day MA
+  const periodAvg = viewsArr.reduce((s,v) => s+v, 0) / (viewsArr.length || 1);
+  const barColors = viewsArr.map((v, i) => v > avgViews7[i] * 1.4 ? 'rgba(255,180,0,0.85)' : 'rgba(255,0,80,0.7)');
+
+  destroyChart('dailyViews');
+  charts.dailyViews = new Chart(document.getElementById('dailyViewsChart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'Views', data:viewsArr, backgroundColor:barColors, borderRadius:6, order:2 },
+      { label:'Engaged', data:fd.map(d=>num(d.engagedViews)), backgroundColor:'rgba(0,212,255,0.55)', borderRadius:6, order:3 },
+      { label:'7-day Avg', data:avgViews7, type:'line', borderColor:'#f59e0b', backgroundColor:'transparent',
+        borderWidth:2, borderDash:[4,3], pointRadius:0, tension:0.4, order:1 }
+    ]},
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{ position:'top', labels:{ usePointStyle:true } },
+        tooltip:{ callbacks:{ afterBody: ctx => {
+          const i = ctx[0].dataIndex;
+          return viewsArr[i] > avgViews7[i] * 1.4 ? ['⚡ Spike day'] : [];
+        }}}
+      },
+      scales:{ y:{ beginAtZero:true, grid:{ color:gc } }, x:{ grid:{ display:false } } }
+    }
+  });
+
+  destroyChart('dailyWT');
+  charts.dailyWT = new Chart(document.getElementById('dailyWatchTimeChart'), {
+    type:'line', data:{ labels, datasets:[{label:'Watch Time (hrs)', data:fd.map(d=>num(d.watch_time_hours)), borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,0.1)', fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:'#7c3aed'}]},
+    options:{responsive:true, scales:{y:{beginAtZero:true,grid:{color:gc}},x:{grid:{display:false}}}}
+  });
+
+  // Align sub days to filtered days
+  const subMap = {};
+  sd.forEach(d => { subMap[d.day] = d; });
+  const subLabels = fd.map(d => fmtDay(d.day));
+  destroyChart('subs');
+  charts.subs = new Chart(document.getElementById('subsChart'), {
+    type:'bar', data:{ labels:subLabels, datasets:[
+      {label:'Gained', data:fd.map(d => subMap[d.day] ? num(subMap[d.day].subscribersGained) : 0), backgroundColor:'rgba(16,185,129,0.8)', borderRadius:6},
+      {label:'Lost', data:fd.map(d => subMap[d.day] ? -num(subMap[d.day].subscribersLost) : 0), backgroundColor:'rgba(239,68,68,0.8)', borderRadius:6}
+    ]}, options:{responsive:true, plugins:{legend:{position:'top',labels:{usePointStyle:true}}}, scales:{y:{grid:{color:gc}},x:{grid:{display:false}}}}
+  });
+
+  destroyChart('avgDur');
+  charts.avgDur = new Chart(document.getElementById('avgDurationChart'), {
+    type:'line', data:{ labels, datasets:[{label:'Avg Duration (sec)', data:fd.map(d=>num(d.averageViewDuration)), borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.1)', fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:'#f59e0b'}]},
+    options:{responsive:true, scales:{y:{beginAtZero:true,grid:{color:gc}},x:{grid:{display:false}}}}
+  });
+}
+
+// ===========================
+// VIDEO PERFORMANCE
+// ===========================
+function buildVideoSection() {
+  const vids = (DATA.content || []).filter(r => r.video_id);
+  const eng = DATA.engagement || [];
+  const engMap = {};
+  eng.forEach(e => { engMap[e.video] = e; });
+
+  document.getElementById('videoCards').innerHTML = vids.map((v, i) => {
+    const e = engMap[v.video_id] || {};
+    return `<div class="video-card"><h4 style="color:${COLORS[i%COLORS.length]}">${v.title || v.video_id}</h4>
+    <div class="video-stats">
+      <div class="video-stat-item"><span class="label">Views</span><span class="val">${fmt(num(v.views))}</span></div>
+      <div class="video-stat-item"><span class="label">Engaged</span><span class="val">${fmt(num(v.engaged_views))}</span></div>
+      <div class="video-stat-item"><span class="label">Likes</span><span class="val">${fmt(num(e.likes))}</span></div>
+      <div class="video-stat-item"><span class="label">Comments</span><span class="val">${fmt(num(e.comments))}</span></div>
+      <div class="video-stat-item"><span class="label">Shares</span><span class="val">${fmt(num(e.shares))}</span></div>
+      <div class="video-stat-item"><span class="label">Watch Time</span><span class="val">${num(v.watch_time_hours)}h</span></div>
+      <div class="video-stat-item"><span class="label">Avg Duration</span><span class="val">${v.avg_view_duration||'--'}</span></div>
+      <div class="video-stat-item"><span class="label">View Share</span><span class="val">${num(v.view_share_pct)}%</span></div>
+      <div class="video-stat-item"><span class="label">Subs Gained</span><span class="val">${fmt(num(v.subscribers_gained))}</span></div>
+    </div></div>`;
+  }).join('');
+
+  const gc = getGridColor();
+  const shortLabels = vids.map(v => { const t = v.title || v.video_id; return t.length > 25 ? t.substring(0,25)+'...' : t; });
+
+  destroyChart('videoViews');
+  charts.videoViews = new Chart(document.getElementById('videoViewsChart'), {
+    type:'doughnut', data:{ labels:shortLabels, datasets:[{data:vids.map(v=>num(v.views)), backgroundColor:COLORS.slice(0,vids.length), borderWidth:0}]},
+    options:{responsive:true, plugins:{legend:{position:'bottom',labels:{usePointStyle:true}}}}
+  });
+
+  destroyChart('videoEng');
+  charts.videoEng = new Chart(document.getElementById('videoEngagementChart'), {
+    type:'bar', data:{ labels:shortLabels, datasets:[
+      {label:'Likes', data:vids.map(v=>{const e=engMap[v.video_id]; return e?num(e.likes):0;}), backgroundColor:'#ff0050', borderRadius:6},
+      {label:'Shares', data:vids.map(v=>{const e=engMap[v.video_id]; return e?num(e.shares):0;}), backgroundColor:'#00d4ff', borderRadius:6},
+      {label:'Subs', data:vids.map(v=>num(v.subscribers_gained)), backgroundColor:'#10b981', borderRadius:6}
+    ]}, options:{responsive:true, scales:{y:{beginAtZero:true,grid:{color:gc}},x:{grid:{display:false}}}}
+  });
+}
+
+// ===========================
+// VIDEO GROWTH TRAJECTORY
+// ===========================
+let growthChartType = 'line';
+
+function setGrowthType(type, btn) {
+  growthChartType = type;
+  document.querySelectorAll('#growthToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildVideoGrowthChart();
+}
+
+function buildVideoGrowthChart() {
+  const gc = getGridColor();
+  const vbd = DATA.videoByDay || [];
+  if (!vbd.length) {
+    document.getElementById('videoGrowthChart').parentElement.querySelector('canvas').style.display = 'none';
+    return;
+  }
+
+  // Get video titles from content breakdown
+  const titleMap = {};
+  (DATA.content || []).filter(r => r.video_id).forEach(r => { titleMap[r.video_id] = r.title; });
+
+  // Filter by selected dates
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  const filtered = vbd.filter(r => r.day >= from && r.day <= to);
+
+  // Get unique days and videos
+  const days = [...new Set(filtered.map(r => r.day))].sort();
+  const videoIds = [...new Set(filtered.map(r => r.video))];
+
+  const isBar = growthChartType === 'bar';
+
+  // Build per-video series
+  const datasets = videoIds.map((vid, idx) => {
+    const vidData = {};
+    filtered.filter(r => r.video === vid).forEach(r => { vidData[r.day] = num(r.views); });
+    const label = titleMap[vid] || vid;
+    const shortLabel = label.length > 45 ? label.substring(0,45) + '...' : label;
+    const base = {
+      label: shortLabel,
+      data: days.map(d => vidData[d] || 0),
+      borderColor: COLORS[idx % COLORS.length],
+      backgroundColor: isBar ? COLORS[idx % COLORS.length] + 'CC' : COLORS[idx % COLORS.length] + '20',
+    };
+    if (isBar) {
+      base.borderRadius = 4;
+      base.borderWidth = 0;
+    } else {
+      base.fill = true;
+      base.tension = 0.4;
+      base.pointRadius = 5;
+      base.pointBackgroundColor = COLORS[idx % COLORS.length];
+      base.borderWidth = 2.5;
+    }
+    return base;
+  });
+
+  destroyChart('videoGrowth');
+  charts.videoGrowth = new Chart(document.getElementById('videoGrowthChart'), {
+    type: isBar ? 'bar' : 'line',
+    data: { labels: days.map(fmtDay), datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: 'Views' }, grid: { color: gc } },
+        x: { title: { display: true, text: 'Date' }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===========================
+// TRAFFIC SOURCE PER VIDEO
+// ===========================
+function buildVideoTrafficSection() {
+  const gc = getGridColor();
+  const vts = DATA.videoTrafficSource || [];
+  if (!vts.length) {
+    document.getElementById('videoTrafficTable').innerHTML = '<p style="color:var(--text-muted);font-size:13px;padding:10px 0">No data yet. Run your exporter to generate <code>video_traffic_source.csv</code></p>';
+    return;
+  }
+
+  // Get video titles
+  const titleMap = {};
+  (DATA.content || []).filter(r => r.video_id).forEach(r => { titleMap[r.video_id] = r.title; });
+
+  // Group: { videoId: { SOURCE: views, ... } }
+  const byVideo = {};
+  const allSources = new Set();
+  vts.forEach(r => {
+    const vid = r.video;
+    const src = r.insightTrafficSourceType;
+    if (!byVideo[vid]) byVideo[vid] = {};
+    byVideo[vid][src] = (byVideo[vid][src] || 0) + num(r.views);
+    allSources.add(src);
+  });
+
+  const videoIds = Object.keys(byVideo);
+  const sources = [...allSources].filter(s => s !== 'NO_LINK_OTHER');
+
+  // Table
+  const tableRows = videoIds.map(vid => {
+    const title = titleMap[vid] || vid;
+    const shortTitle = title.length > 50 ? title.substring(0,50) + '...' : title;
+    const totalVidViews = sources.reduce((s, src) => s + (byVideo[vid][src] || 0), 0);
+    const cells = sources.map(src => {
+      const v = byVideo[vid][src] || 0;
+      const pct = totalVidViews ? (v/totalVidViews*100).toFixed(1) : '0';
+      return `<td>${v} <span style="color:var(--text-muted);font-size:11px">(${pct}%)</span></td>`;
+    }).join('');
+    return `<tr><td title="${title}">${shortTitle}</td>${cells}<td><strong>${totalVidViews}</strong></td></tr>`;
+  }).join('');
+
+  document.getElementById('videoTrafficTable').innerHTML = `
+    <table class="data-table"><thead><tr><th>Video</th>${sources.map(s => `<th>${s}</th>`).join('')}<th>Total</th></tr></thead>
+    <tbody>${tableRows}</tbody></table>`;
+
+  // Stacked bar chart
+  const shortLabels = videoIds.map(vid => {
+    const t = titleMap[vid] || vid;
+    return t.length > 20 ? t.substring(0,20)+'...' : t;
+  });
+
+  destroyChart('videoTraffic');
+  charts.videoTraffic = new Chart(document.getElementById('videoTrafficChart'), {
+    type: 'bar',
+    data: {
+      labels: shortLabels,
+      datasets: sources.map((src, i) => ({
+        label: src,
+        data: videoIds.map(vid => byVideo[vid][src] || 0),
+        backgroundColor: COLORS[i % COLORS.length],
+        borderRadius: 4
+      }))
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, title: { display: true, text: 'Views' }, grid: { color: gc } }
+      }
+    }
+  });
+}
+
+// ===========================
+// TRAFFIC
+// ===========================
+function buildTrafficSection() {
+  const gc = getGridColor();
+  const sources = (DATA.trafficSource || []).filter(r => num(r.views) > 0);
+  const totalViews = sources.reduce((s,r) => s + num(r.views), 0);
+
+  // Pie
+  destroyChart('trafficPie');
+  charts.trafficPie = new Chart(document.getElementById('trafficPieChart'), {
+    type:'doughnut', data:{
+      labels: sources.map(s => s.insightTrafficSourceType),
+      datasets:[{ data: sources.map(s => num(s.views)), backgroundColor: COLORS.slice(0, sources.length), borderWidth:0 }]
+    }, options:{responsive:true, plugins:{legend:{position:'bottom',labels:{usePointStyle:true}}}}
+  });
+
+  // Table
+  document.getElementById('trafficTable').innerHTML = `<table class="data-table"><thead><tr><th>Source</th><th>Views</th><th>Engaged</th><th>Watch Time</th><th>Share</th></tr></thead><tbody>
+    ${sources.map(s => {
+      const pct = totalViews ? (num(s.views)/totalViews*100).toFixed(1) : 0;
+      return `<tr><td>${s.insightTrafficSourceType}</td><td>${fmt(num(s.views))}</td><td>${fmt(num(s.engagedViews))}</td><td>${num(s.watch_time_hours)}h</td><td><div class="bar-cell"><div class="bar-fill" style="width:${pct*2}px"></div>${pct}%</div></td></tr>`;
+    }).join('')}
+  </tbody></table>`;
+
+  // Daily stacked bar
+  const ftd = getFilteredTrafficDays();
+  const dayList = [...new Set(ftd.map(r => r.day))].sort();
+  const srcTypes = [...new Set(ftd.map(r => r.insightTrafficSourceType))].filter(s => s !== 'NO_LINK_OTHER');
+  const srcData = {};
+  srcTypes.forEach(s => { srcData[s] = dayList.map(d => { const row = ftd.find(r => r.day===d && r.insightTrafficSourceType===s); return row ? num(row.views) : 0; }); });
+
+  destroyChart('trafficDay');
+  charts.trafficDay = new Chart(document.getElementById('trafficByDayChart'), {
+    type:'bar', data:{ labels: dayList.map(fmtDay), datasets: srcTypes.map((s,i) => ({
+      label:s, data:srcData[s], backgroundColor:COLORS[i%COLORS.length], borderRadius:4
+    }))}, options:{responsive:true, plugins:{legend:{position:'top',labels:{usePointStyle:true}}}, scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:gc}}}}
+  });
+
+  // External
+  const ext = DATA.externalDetail || [];
+  document.getElementById('externalTable').innerHTML = ext.length ? `<table class="data-table"><thead><tr><th>Source</th><th>Views</th><th>Engaged</th><th>Watch Time</th></tr></thead><tbody>
+    ${ext.map(r => `<tr><td>${r.insightTrafficSourceDetail}</td><td>${num(r.views)}</td><td>${num(r.engagedViews)}</td><td>${num(r.watch_time_hours)}h</td></tr>`).join('')}
+  </tbody></table>` : '<p style="color:var(--text-muted);font-size:13px">No external traffic data available</p>';
+
+  // Search
+  const search = (DATA.searchDetail || []).sort((a,b) => num(b.views) - num(a.views)).slice(0,10);
+  document.getElementById('searchTable').innerHTML = search.length ? `<table class="data-table"><thead><tr><th>Search Term</th><th>Views</th><th>Engaged</th></tr></thead><tbody>
+    ${search.map(r => `<tr><td>${r.insightTrafficSourceDetail}</td><td>${num(r.views)}</td><td>${num(r.engagedViews)}</td></tr>`).join('')}
+  </tbody></table>` : '<p style="color:var(--text-muted);font-size:13px">No search data available</p>';
+}
+
+// ===========================
+// AUDIENCE
+// ===========================
+function buildAudienceSection() {
+  const gc = getGridColor();
+
+  // Country
+  const countries = (DATA.country || []).filter(r => num(r.views) > 0);
+  destroyChart('country');
+  charts.country = new Chart(document.getElementById('countryChart'), {
+    type:'doughnut', data:{ labels:countries.map(c=>c.country), datasets:[{data:countries.map(c=>num(c.views)),backgroundColor:COLORS.slice(0,countries.length),borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true}}}}
+  });
+
+  // Device
+  const devices = (DATA.device || []).filter(r => num(r.views) > 0);
+  destroyChart('device');
+  charts.device = new Chart(document.getElementById('deviceChart'), {
+    type:'doughnut', data:{ labels:devices.map(d=>d.deviceType), datasets:[{data:devices.map(d=>num(d.views)),backgroundColor:COLORS.slice(0,devices.length),borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true}}}}
+  });
+
+  // OS
+  const osList = (DATA.os || []).filter(r => num(r.views) > 0);
+  destroyChart('os');
+  charts.os = new Chart(document.getElementById('osChart'), {
+    type:'doughnut', data:{ labels:osList.map(o=>o.operatingSystem), datasets:[{data:osList.map(o=>num(o.views)),backgroundColor:COLORS.slice(0,osList.length),borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true}}}}
+  });
+
+  // Sub status
+  const ss = DATA.subStatus || [];
+  const ssLabels = ['Views','Engaged Views','Watch Time (min)'];
+  const subbed = ss.find(r => r.subscribedStatus === 'SUBSCRIBED') || {};
+  const unsub = ss.find(r => r.subscribedStatus === 'UNSUBSCRIBED') || {};
+  destroyChart('subStatus');
+  charts.subStatus = new Chart(document.getElementById('subStatusChart'), {
+    type:'bar', data:{ labels:ssLabels, datasets:[
+      {label:'Subscribers',data:[num(subbed.views),num(subbed.engagedViews),num(subbed.estimatedMinutesWatched)],backgroundColor:'#10b981',borderRadius:6},
+      {label:'Non-Subscribers',data:[num(unsub.views),num(unsub.engagedViews),num(unsub.estimatedMinutesWatched)],backgroundColor:'#ff0050',borderRadius:6}
+    ]}, options:{responsive:true,indexAxis:'y',scales:{x:{grid:{color:gc}},y:{grid:{display:false}}}}
+  });
+
+  // Device + OS table
+  const devOs = DATA.deviceOs || [];
+  document.getElementById('deviceOsTable').innerHTML = `<table class="data-table"><thead><tr><th>Device</th><th>OS</th><th>Views</th><th>Engaged</th><th>Watch Time</th></tr></thead><tbody>
+    ${devOs.map(r => `<tr><td>${r.deviceType}</td><td>${r.operatingSystem}</td><td>${fmt(num(r.views))}</td><td>${fmt(num(r.engagedViews))}</td><td>${num(r.watch_time_hours)}h</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+// ===========================
+// RETENTION
+// ===========================
+function buildRetentionSection() {
+  const gc = getGridColor();
+  const ret = DATA.retention || [];
+  if (!ret.length) return;
+
+  // Group by video_id
+  const byVideo = {};
+  ret.forEach(r => {
+    const id = r.video_id;
+    if (!byVideo[id]) byVideo[id] = { title: r.title || id, points: [], relPoints: [] };
+    byVideo[id].points.push({ x: num(r.elapsedVideoTimeRatio), y: num(r.audienceWatchRatio) });
+    byVideo[id].relPoints.push({ x: num(r.elapsedVideoTimeRatio), y: num(r.relativeRetentionPerformance) });
+  });
+
+  const videoIds = Object.keys(byVideo);
+  // Sample every 5th point
+  const sampleN = 5;
+  const firstVid = byVideo[videoIds[0]];
+  const sampleIdx = [];
+  for (let i = 0; i < firstVid.points.length; i += sampleN) sampleIdx.push(i);
+  const retLabels = sampleIdx.map(i => Math.round(firstVid.points[i].x * 100) + '%');
+
+  destroyChart('retention');
+  charts.retention = new Chart(document.getElementById('retentionChart'), {
+    type:'line', data:{ labels:retLabels, datasets: videoIds.map((id, idx) => {
+      const v = byVideo[id];
+      const shortTitle = v.title.length > 40 ? v.title.substring(0,40)+'...' : v.title;
+      return {
+        label: shortTitle,
+        data: sampleIdx.map(i => v.points[i] ? v.points[i].y * 100 : null),
+        borderColor: COLORS[idx % COLORS.length],
+        backgroundColor: COLORS[idx % COLORS.length] + '10',
+        fill: true, tension: 0.3, pointRadius: 2
+      };
+    })}, options:{responsive:true, plugins:{legend:{position:'top',labels:{usePointStyle:true}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.raw.toFixed(1)+'% retained'}}},
+      scales:{y:{min:0,title:{display:true,text:'% viewers watching'},grid:{color:gc}},x:{title:{display:true,text:'Video progress'},grid:{display:false}}}}
+  });
+
+  destroyChart('relRet');
+  charts.relRet = new Chart(document.getElementById('relRetentionChart'), {
+    type:'line', data:{ labels:retLabels, datasets: [
+      ...videoIds.map((id, idx) => {
+        const v = byVideo[id];
+        const shortTitle = v.title.length > 40 ? v.title.substring(0,40)+'...' : v.title;
+        return {
+          label: shortTitle,
+          data: sampleIdx.map(i => v.relPoints[i] ? v.relPoints[i].y * 100 : null),
+          borderColor: COLORS[idx % COLORS.length], tension: 0.3, pointRadius: 2
+        };
+      }),
+      {label:'YouTube Avg', data:retLabels.map(()=>50), borderColor:'rgba(128,128,128,0.4)', borderDash:[5,5], pointRadius:0, borderWidth:2}
+    ]}, options:{responsive:true, plugins:{legend:{position:'top',labels:{usePointStyle:true}}},
+      scales:{y:{min:0,max:100,title:{display:true,text:'Relative retention'},grid:{color:gc}},x:{title:{display:true,text:'Video progress'},grid:{display:false}}}}
+  });
+}
+
+// ===========================
+// INSIGHTS (Auto-generated)
+// ===========================
+function buildInsights() {
+  const vids    = (DATA.content || []).filter(r => r.video_id);
+  const eng     = DATA.engagement || [];
+  const traffic = DATA.trafficSource || [];
+  const subStat = DATA.subStatus || [];
+  const devices = DATA.device || [];
+  const fd      = getFilteredDays();
+  const sd      = getFilteredSubDays();
+
+  if (!fd.length) {
+    document.getElementById('insightsContainer').innerHTML =
+      '<p style="color:var(--text-muted)">Load data to see insights.</p>';
+    return;
+  }
+
+  // ── Helper
+  const engMap = {};
+  eng.forEach(e => { engMap[e.video] = e; });
+
+  const totalViews   = fd.reduce((s,d) => s + num(d.views), 0);
+  const totalEngaged = fd.reduce((s,d) => s + num(d.engagedViews), 0);
+  const totalWatchMin = fd.reduce((s,d) => s + num(d.estimatedMinutesWatched), 0);
+  const subsGained   = sd.reduce((s,d) => s + num(d.subscribersGained), 0);
+  const subsLost     = sd.reduce((s,d) => s + num(d.subscribersLost), 0);
+  const avgDur       = fd.length ? fd.reduce((s,d) => s + num(d.averageViewDuration), 0) / fd.length : 0;
+  const engRate      = totalViews ? totalEngaged / totalViews * 100 : 0;
+  const subConvRate  = totalViews ? subsGained / totalViews * 100 : 0;
+
+  // Traffic sources
+  const shorts = traffic.find(t => t.insightTrafficSourceType === 'SHORTS');
+  const ext    = traffic.find(t => t.insightTrafficSourceType === 'EXT_URL');
+  const search = traffic.find(t => t.insightTrafficSourceType === 'YT_SEARCH');
+  const browse = traffic.find(t => t.insightTrafficSourceType === 'BROWSE');
+
+  // Trend: second half vs first half
+  const half    = Math.floor(fd.length / 2);
+  const viewsH1 = fd.slice(0, half).reduce((s,d) => s + num(d.views), 0);
+  const viewsH2 = fd.slice(half).reduce((s,d) => s + num(d.views), 0);
+  const trendPct = viewsH1 ? ((viewsH2 - viewsH1) / viewsH1 * 100) : 0;
+
+  // ── CHANNEL HEALTH SCORE ──────────────────────────────────────────────
+  // Each component scored 0-100:
+  const scores = {
+    engagement:  Math.min(100, engRate * 3.3),          // 30% eng = 100
+    subConv:     Math.min(100, subConvRate * 50),        // 2%  conv = 100
+    watchEff:    Math.min(100, (totalWatchMin / (totalViews || 1)) * 3.3), // 30s/view = 100
+    momentum:    Math.min(100, Math.max(0, 50 + trendPct * 2)), // 0 trend = 50
+    consistency: (() => {
+      if (fd.length < 3) return 50;
+      const avg = totalViews / fd.length;
+      const stdDev = Math.sqrt(fd.reduce((s,d) => s + Math.pow(num(d.views)-avg,2),0) / fd.length);
+      const cv = avg ? stdDev/avg : 1;
+      return Math.min(100, Math.max(0, 100 - cv * 80));
+    })()
+  };
+  const healthScore = Math.round(
+    scores.engagement  * 0.25 +
+    scores.subConv     * 0.20 +
+    scores.watchEff    * 0.20 +
+    scores.momentum    * 0.20 +
+    scores.consistency * 0.15
+  );
+  const grade = healthScore >= 80 ? 'Excellent' : healthScore >= 60 ? 'Good' :
+                healthScore >= 40 ? 'Building'  : 'Early Stage';
+  const ringColor = healthScore >= 80 ? '#10b981' : healthScore >= 60 ? '#00d4ff' :
+                    healthScore >= 40 ? '#f59e0b' : '#ff0050';
+  const r = 42, circ = 2 * Math.PI * r;
+  const dash = (healthScore / 100 * circ).toFixed(1);
+
+  const healthHTML = `
+  <div class="chart-box" style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h3 style="margin-bottom:0">Channel Health Score</h3>
+      <span style="font-size:12px;color:var(--text-muted)">${fd[0].day} → ${fd[fd.length-1].day} · ${fd.length} days</span>
+    </div>
+    <div class="health-wrap">
+      <div class="health-ring">
+        <svg viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle cx="55" cy="55" r="${r}" fill="none" stroke="${ringColor}" stroke-width="10"
+            stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round"/>
+        </svg>
+        <div class="score-overlay">
+          <span class="score-num" style="color:${ringColor}">${healthScore}</span>
+          <span class="score-grade">${grade}</span>
+        </div>
+      </div>
+      <div class="health-breakdown">
+        ${[
+          ['Engagement Rate',   scores.engagement,  engRate.toFixed(1)+'%'],
+          ['Sub Conversion',    scores.subConv,     subConvRate.toFixed(2)+'%'],
+          ['Watch Efficiency',  scores.watchEff,    (totalWatchMin/(totalViews||1)).toFixed(1)+'m/view'],
+          ['Momentum (trend)',  scores.momentum,    (trendPct > 0 ? '+' : '') + trendPct.toFixed(0) + '%'],
+          ['Consistency',       scores.consistency, fd.length + ' days tracked']
+        ].map(([label, score, sub]) => {
+          const barColor = score >= 70 ? '#10b981' : score >= 40 ? '#f59e0b' : '#ef4444';
+          return `<div class="health-item">
+            <span class="health-item-label">${label} <span style="color:var(--text-muted);font-size:11px">${sub}</span></span>
+            <div class="health-bar-track"><div class="health-bar-fill" style="width:${score.toFixed(0)}%;background:${barColor}"></div></div>
+            <span class="health-item-score" style="color:${barColor}">${score.toFixed(0)}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  // ── WHAT'S WORKING (green) ────────────────────────────────────────────
+  const goodCards = [];
+
+  if (vids.length) {
+    const best = [...vids].sort((a,b) => num(b.subscribers_gained) - num(a.subscribers_gained))[0];
+    const convPct = num(best.views) ? (num(best.subscribers_gained)/num(best.views)*100).toFixed(2) : '0';
+    goodCards.push({ title: `Top Subscriber Driver`, text: `"${(best.title||'').substring(0,55)}..." gained ${best.subscribers_gained} subscribers from ${fmt(num(best.views))} views.`,
+      stats: [`${convPct}% sub conv.`, `${best.view_share_pct}% view share`, `${best.watch_time_hours}h watch time`] });
+  }
+  if (ext && num(ext.views) > 0) {
+    const extEng = (num(ext.engagedViews)/num(ext.views)*100).toFixed(1);
+    goodCards.push({ title: 'External Traffic Converts Well',
+      text: `Viewers coming from external links (likely WhatsApp shares) engage ${extEng}% of the time — far above the algorithmic average. This word-of-mouth distribution is a major strength.`,
+      stats: [`${fmt(num(ext.views))} views`, `${extEng}% engagement`, `${ext.watch_time_hours}h watch time`] });
+  }
+  if (engRate > 20) {
+    goodCards.push({ title: `Strong Engagement Rate (${engRate.toFixed(1)}%)`,
+      text: `${engRate.toFixed(1)}% of viewers engage meaningfully with your content. For Shorts, anything above 15% is considered strong — your audience is not just scrolling past.`,
+      stats: [`${fmt(totalEngaged)} engaged views`, `of ${fmt(totalViews)} total`] });
+  }
+  if (trendPct > 5) {
+    goodCards.push({ title: `Views Trending Up ▲${trendPct.toFixed(0)}%`,
+      text: `The second half of this period had ${trendPct.toFixed(0)}% more views than the first half. Your channel is growing within this window — keep the publishing cadence consistent.`,
+      stats: [`H1: ${fmt(viewsH1)} views`, `H2: ${fmt(viewsH2)} views`] });
+  }
+
+  // ── WATCH OUT (yellow/orange) ─────────────────────────────────────────
+  const warnCards = [];
+
+  const unsub = subStat.find(s => s.subscribedStatus === 'UNSUBSCRIBED');
+  const sub_s  = subStat.find(s => s.subscribedStatus === 'SUBSCRIBED');
+  if (unsub && sub_s) {
+    const totalV = num(unsub.views) + num(sub_s.views);
+    const pctNew = totalV ? (num(unsub.views)/totalV*100).toFixed(1) : 0;
+    if (pctNew > 80) {
+      warnCards.push({ title: `${pctNew}% Viewers Are Non-Subscribers`,
+        text: `Most of your views come from non-subscribers — great for discovery, but it means you're not retaining. Each video should end with a strong CTA: "Subscribe for more Hindi health tips."`,
+        stats: [`${pctNew}% unsubscribed`, `${subConvRate.toFixed(2)}% sub conversion`] });
+    }
+  }
+  if (trendPct < -5) {
+    warnCards.push({ title: `Views Declining ▼${Math.abs(trendPct).toFixed(0)}%`,
+      text: `The second half of this period had fewer views than the first. This could be posting cadence, reduced sharing, or algorithmic fluctuation. Check if you published new content recently.`,
+      stats: [`H1: ${fmt(viewsH1)} views`, `H2: ${fmt(viewsH2)} views`] });
+  }
+  if (!browse || num(browse.views) < 10) {
+    warnCards.push({ title: 'Low Browse / Suggested Discovery',
+      text: `Very few views are coming from YouTube Browse or Suggested Videos. This is the main growth lever for Shorts. Strong thumbnails, compelling titles, and high click-through rates unlock this traffic.`,
+      stats: [`${browse ? fmt(num(browse.views)) : '0'} browse views`] });
+  }
+  if (fd.length >= 5) {
+    const viewsArr = fd.map(d => num(d.views));
+    const avg = totalViews / fd.length;
+    const zeroDays = viewsArr.filter(v => v < avg * 0.3).length;
+    if (zeroDays >= 2) {
+      warnCards.push({ title: `${zeroDays} Low-View Days Detected`,
+        text: `${zeroDays} days had significantly below-average views (under ${Math.round(avg*0.3)} views). These dips often follow days with no new uploads. Regular posting is the most reliable growth strategy for Shorts.`,
+        stats: [`Avg/day: ${Math.round(avg)} views`, `${zeroDays} low days`] });
+    }
+  }
+
+  // ── ACTION ITEMS (purple) ─────────────────────────────────────────────
+  const actionCards = [];
+
+  if (subConvRate < 1) {
+    actionCards.push({ title: 'Add a Subscribe CTA to Every Short',
+      text: `Your current sub conversion is ${subConvRate.toFixed(2)}%. Even a 5-second verbal CTA at the end of each Short — "Follow for more" — can 2-3x this. Pin a comment too.`,
+      stats: [`Target: >1% conv`, `Current: ${subConvRate.toFixed(2)}%`] });
+  }
+  if (!search || num(search.views) < 20) {
+    actionCards.push({ title: 'Optimise for YouTube Search',
+      text: `Search traffic is minimal. Add 2-3 high-intent Hindi keywords to your title and description (e.g. "हेल्थ इंश्योरेंस क्या है", "mediclaim kaise le"). Use the Shorts hashtag format: #HealthInsurance #हेल्थइंश्योरेंस.`,
+      stats: [`Search views: ${search ? fmt(num(search.views)) : '0'}`, `Opportunity: high`] });
+  }
+  actionCards.push({ title: 'Post at Peak Time for Your Audience',
+    text: `Your audience is ${(()=>{const m=devices.find(d=>d.deviceType==='MOBILE');const t=devices.reduce((s,d)=>s+num(d.views),0);return m?((num(m.views)/t*100).toFixed(0))+'% mobile':'predominantly mobile';})()}. Check your Day-of-Week chart to find which days drive the most views, then schedule uploads 1 day before.`,
+    stats: [`Check "Views by Day of Week" tab`] });
+
+  if (vids.length > 1) {
+    const sorted = [...vids].sort((a,b) => num(b.views) - num(a.views));
+    const top = sorted[0];
+    actionCards.push({ title: `Double Down on What Works`,
+      text: `"${(top.title||'').substring(0,50)}..." is your #1 performer. Create 3-5 follow-up Shorts on the same topic or use the same hook style. Sequels and series build subscriber habit.`,
+      stats: [`Top video: ${fmt(num(top.views))} views`] });
+  }
+
+  // ── BUILD HTML ────────────────────────────────────────────────────────
+  function card(type, badge, { title, text, stats = [] }) {
+    const statBadges = stats.map(s => `<span class="insight-stat">${s}</span>`).join('');
+    return `<div class="insight-card ${type}">
+      <span class="insight-badge badge-${badge}">${badge === 'good' ? '✓ Working' : badge === 'warn' ? '⚠ Watch Out' : '→ Action'}</span>
+      <h4>${title}</h4>
+      <p>${text}</p>
+      <div style="margin-top:8px">${statBadges}</div>
+    </div>`;
+  }
+
+  function section(emoji, label) {
+    return `<div class="insight-section-header"><span>${emoji} ${label}</span></div>`;
+  }
+
+  const goodHTML   = goodCards.length   ? section('✅','What\'s Working')   + goodCards.map(c => card('good','good',c)).join('') : '';
+  const warnHTML   = warnCards.length   ? section('⚠️','Watch Out')         + warnCards.map(c => card('warn','warn',c)).join('') : '';
+  const actionHTML = actionCards.length ? section('🎯','Action Items')      + actionCards.map(c => card('action','action',c)).join('') : '';
+
+  document.getElementById('insightsContainer').innerHTML =
+    healthHTML + goodHTML + warnHTML + actionHTML;
+}
+
+// ===========================
+// VIDEO DAY MATRIX
+// ===========================
+function buildVideoDayMatrix() {
+  const vbd = DATA.videoByDay || [];
+  const el = document.getElementById('videoDayMatrix');
+  if (!vbd.length) {
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:13px">No day-by-day data available. Run exporter to generate <code>video_views_by_day.csv</code></p>';
+    return;
+  }
+
+  // Build title map
+  const titleMap = {};
+  (DATA.content || []).filter(r => r.video_id).forEach(r => { titleMap[r.video_id] = r.title; });
+
+  // Filter by selected date range
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  const filtered = vbd.filter(r => r.day >= from && r.day <= to);
+
+  // Get sorted unique days and unique video IDs
+  const days = [...new Set(filtered.map(r => r.day))].sort();
+  const videoIds = [...new Set(
+    (DATA.content || []).filter(r => r.video_id).map(r => r.video_id)
+  )];
+
+  // Build lookup: { videoId: { day: views } }
+  const lookup = {};
+  filtered.forEach(r => {
+    if (!lookup[r.video]) lookup[r.video] = {};
+    lookup[r.video][r.day] = num(r.views);
+  });
+
+  // Header row: Video | Overall | D1 | D2 | ...
+  const headerCells = days.map((d, i) => {
+    const date = new Date(d + 'T00:00:00');
+    const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<th title="${d}">D${i+1}<br><span style="font-weight:400;font-size:10px;color:var(--text-muted)">${label}</span></th>`;
+  }).join('');
+
+  // Data rows
+  const rows = videoIds.map(vid => {
+    const title = titleMap[vid] || vid;
+    const shortTitle = title.length > 45 ? title.substring(0, 45) + '...' : title;
+    const dayViews = lookup[vid] || {};
+    const overall = days.reduce((s, d) => s + (dayViews[d] || 0), 0);
+    const dayCells = days.map(d => {
+      const v = dayViews[d] || 0;
+      const opacity = overall > 0 ? Math.max(0.15, v / Math.max(...days.map(dd => dayViews[dd] || 0), 1)) : 0;
+      const bg = v > 0 ? `background:rgba(16,185,129,${opacity.toFixed(2)})` : '';
+      return `<td style="text-align:center;${bg}">${v > 0 ? v : '—'}</td>`;
+    }).join('');
+    return `<tr>
+      <td title="${title}" style="white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis">${shortTitle}</td>
+      <td style="text-align:center;font-weight:700;color:var(--accent2)">${overall}</td>
+      ${dayCells}
+    </tr>`;
+  }).join('');
+
+  // Totals row
+  const totalOverall = days.reduce((s, d) => s + videoIds.reduce((vs, vid) => vs + ((lookup[vid] || {})[d] || 0), 0), 0);
+  const totalDayCells = days.map(d => {
+    const t = videoIds.reduce((s, vid) => s + ((lookup[vid] || {})[d] || 0), 0);
+    return `<td style="text-align:center;font-weight:700">${t > 0 ? t : '—'}</td>`;
+  }).join('');
+
+  el.innerHTML = `
+    <table class="data-table" style="min-width:600px">
+      <thead>
+        <tr>
+          <th style="min-width:200px">Video</th>
+          <th style="text-align:center;min-width:70px">Overall</th>
+          ${headerCells}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+        <tr style="border-top:2px solid var(--border)">
+          <td style="font-weight:700">Total</td>
+          <td style="text-align:center;font-weight:700;color:var(--accent2)">${totalOverall}</td>
+          ${totalDayCells}
+        </tr>
+      </tbody>
+    </table>`;
+}
+
+// ===========================
+// ENGAGEMENT SCORECARD
+// ===========================
+function buildEngagementScorecard() {
+  const eng = DATA.engagement || [];
+  if (!eng.length) {
+    document.getElementById('engagementScorecard').innerHTML = '<p style="color:var(--text-muted);font-size:13px">No engagement data available</p>';
+    return;
+  }
+
+  const titleMap = {};
+  const subsMap = {};
+  (DATA.content || []).filter(r => r.video_id).forEach(r => {
+    titleMap[r.video_id] = r.title;
+    subsMap[r.video_id] = num(r.subscribers_gained);
+  });
+
+  const rows = eng.sort((a,b) => num(b.views) - num(a.views)).map(r => {
+    const title = titleMap[r.video] || r.video;
+    const shortTitle = title.length > 50 ? title.substring(0,50) + '...' : title;
+    const likeRate = num(r.views) ? (num(r.likes)/num(r.views)*100).toFixed(1) : '0';
+    const engRate = num(r.views) ? (num(r.engagedViews)/num(r.views)*100).toFixed(1) : '0';
+    const subs = subsMap[r.video] || 0;
+    const convRate = num(r.views) ? (subs/num(r.views)*100).toFixed(2) : '0';
+    return `<tr>
+      <td title="${title}">${shortTitle}</td>
+      <td>${fmt(num(r.views))}</td>
+      <td>${fmt(num(r.engagedViews))} <span style="color:var(--text-muted);font-size:11px">(${engRate}%)</span></td>
+      <td>${fmt(num(r.likes))} <span style="color:var(--text-muted);font-size:11px">(${likeRate}%)</span></td>
+      <td>${fmt(num(r.comments))}</td>
+      <td>${fmt(num(r.shares))}</td>
+      <td style="color:#10b981;font-weight:600">${subs} <span style="color:var(--text-muted);font-size:11px">(${convRate}%)</span></td>
+      <td>${r.avg_view_duration || '--'}</td>
+      <td>${num(r.watch_time_hours)}h</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('engagementScorecard').innerHTML = `
+    <table class="data-table"><thead><tr>
+      <th>Video</th><th>Views</th><th>Engaged (Rate)</th><th>Likes (Rate)</th><th>Comments</th><th>Shares</th><th style="color:#10b981">Subs (Conv.%)</th><th>Avg Duration</th><th>Watch Time</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ===========================
+// DISCOVERY TAB
+// ===========================
+function buildDiscoverySection() {
+  const gc = getGridColor();
+
+  // Playback Location
+  const playback = (DATA.playback || []).filter(r => num(r.views) > 0);
+  destroyChart('playback');
+  if (playback.length) {
+    charts.playback = new Chart(document.getElementById('playbackChart'), {
+      type: 'doughnut',
+      data: {
+        labels: playback.map(r => r.insightPlaybackLocationType),
+        datasets: [{ data: playback.map(r => num(r.views)), backgroundColor: COLORS.slice(0, playback.length), borderWidth: 0 }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } } }
+    });
+  }
+
+  // YouTube Product Split
+  const ytProd = (DATA.ytProduct || []).filter(r => num(r.views) > 0);
+  destroyChart('ytProduct');
+  if (ytProd.length) {
+    charts.ytProduct = new Chart(document.getElementById('ytProductChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ytProd.map(r => r.youtubeProduct),
+        datasets: [{ data: ytProd.map(r => num(r.views)), backgroundColor: ['#ff0050','#00d4ff','#7c3aed','#10b981'], borderWidth: 0 }]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } } }
+    });
+  }
+
+  // Sharing Breakdown
+  const sharing = (DATA.sharing || []).filter(r => num(r.shares) > 0).sort((a,b) => num(b.shares) - num(a.shares));
+  destroyChart('sharing');
+  if (sharing.length) {
+    charts.sharing = new Chart(document.getElementById('sharingChart'), {
+      type: 'bar',
+      data: {
+        labels: sharing.map(r => r.sharingService),
+        datasets: [{ label: 'Shares', data: sharing.map(r => num(r.shares)), backgroundColor: COLORS.slice(0, sharing.length), borderRadius: 6 }]
+      },
+      options: { responsive: true, indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { color: gc } }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+    });
+    const totalShares = sharing.reduce((s,r) => s + num(r.shares), 0);
+    document.getElementById('sharingTable').innerHTML = `<table class="data-table"><thead><tr><th>Platform</th><th>Shares</th><th>Share %</th></tr></thead><tbody>
+      ${sharing.map(r => {
+        const pct = totalShares ? (num(r.shares)/totalShares*100).toFixed(1) : '0';
+        return `<tr><td>${r.sharingService}</td><td>${num(r.shares)}</td><td>${pct}%</td></tr>`;
+      }).join('')}</tbody></table>`;
+  } else {
+    document.getElementById('sharingTable').innerHTML = '<p style="color:var(--text-muted);font-size:13px">No sharing data available</p>';
+  }
+
+  // Search Terms (more detailed version for Discovery tab)
+  const search = (DATA.searchDetail || []).sort((a,b) => num(b.views) - num(a.views));
+  document.getElementById('searchTermsTable').innerHTML = search.length ? `<table class="data-table"><thead><tr><th>Search Term</th><th>Views</th><th>Engaged</th><th>Watch Time</th></tr></thead><tbody>
+    ${search.map(r => `<tr><td>${r.insightTrafficSourceDetail}</td><td>${num(r.views)}</td><td>${num(r.engagedViews)}</td><td>${num(r.watch_time_hours)}h</td></tr>`).join('')}
+  </tbody></table>` : '<p style="color:var(--text-muted);font-size:13px">No search data available</p>';
+
+  // External Referrers (with chart)
+  const ext = (DATA.externalDetail || []).sort((a,b) => num(b.views) - num(a.views));
+  destroyChart('external');
+  if (ext.length) {
+    charts.external = new Chart(document.getElementById('externalChart'), {
+      type: 'bar',
+      data: {
+        labels: ext.map(r => r.insightTrafficSourceDetail),
+        datasets: [{ label: 'Views', data: ext.map(r => num(r.views)), backgroundColor: '#00d4ff', borderRadius: 6 }]
+      },
+      options: { responsive: true, indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { color: gc } }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+    });
+    document.getElementById('externalRefTable').innerHTML = `<table class="data-table"><thead><tr><th>Referrer</th><th>Views</th><th>Engaged</th><th>Watch Time</th></tr></thead><tbody>
+      ${ext.map(r => `<tr><td>${r.insightTrafficSourceDetail}</td><td>${num(r.views)}</td><td>${num(r.engagedViews)}</td><td>${num(r.watch_time_hours)}h</td></tr>`).join('')}
+    </tbody></table>`;
+  } else {
+    document.getElementById('externalRefTable').innerHTML = '<p style="color:var(--text-muted);font-size:13px">No external referrer data available</p>';
+  }
+
+  // Browse Detail
+  const browse = (DATA.browseDetail || []).sort((a,b) => num(b.views) - num(a.views));
+  document.getElementById('browseDetailTable').innerHTML = browse.length ? `<table class="data-table"><thead><tr><th>Source</th><th>Views</th><th>Engaged</th><th>Watch Time</th></tr></thead><tbody>
+    ${browse.map(r => `<tr><td>${r.insightTrafficSourceDetail}</td><td>${num(r.views)}</td><td>${num(r.engagedViews)}</td><td>${num(r.watch_time_hours)}h</td></tr>`).join('')}
+  </tbody></table>` : '<p style="color:var(--text-muted);font-size:13px">No browse detail data available</p>';
+}
+
+// ===========================
+// DAY OF WEEK CHART
+// ===========================
+let dowView = 'chart';
+
+function setDowView(view, btn) {
+  dowView = view;
+  document.querySelectorAll('#dowToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildDayOfWeekChart();
+}
+
+function buildDayOfWeekChart() {
+  const gc = getGridColor();
+  const fd = getFilteredDays();
+  const canvas = document.getElementById('dowChart');
+  const tableEl = document.getElementById('dowTable');
+  if (!fd.length) return;
+
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dowViews = new Array(7).fill(0);
+  const dowCount = new Array(7).fill(0);
+
+  fd.forEach(d => {
+    const dt = new Date(d.day + 'T00:00:00');
+    const day = dt.getDay();
+    dowViews[day] += num(d.views);
+    dowCount[day]++;
+  });
+
+  const avgViews = dowViews.map((v, i) => dowCount[i] ? +(v / dowCount[i]).toFixed(0) : 0);
+  const maxTotal = Math.max(...dowViews);
+  const maxAvg = Math.max(...avgViews);
+
+  const canvasWrapDow = document.getElementById('dowChartWrap');
+  if (dowView === 'table') {
+    canvasWrapDow.style.display = 'none';
+    tableEl.style.display = '';
+    destroyChart('dow');
+    const rows = DOW.map((day, i) => {
+      const isTopTotal = dowViews[i] === maxTotal;
+      const isTopAvg = avgViews[i] === maxAvg;
+      return `<tr>
+        <td style="font-weight:600">${day}</td>
+        <td style="text-align:center${isTopTotal ? ';color:#ff0050;font-weight:700' : ''}">${fmt(dowViews[i])}${isTopTotal ? ' 🔝' : ''}</td>
+        <td style="text-align:center">${dowCount[i]}</td>
+        <td style="text-align:center${isTopAvg ? ';color:#10b981;font-weight:700' : ''}">${fmt(avgViews[i])}${isTopAvg ? ' ⭐' : ''}</td>
+      </tr>`;
+    }).join('');
+    tableEl.innerHTML = `<table class="data-table">
+      <thead><tr><th>Day</th><th style="text-align:center">Total Views</th><th style="text-align:center">Days in Range</th><th style="text-align:center">Avg Views/Day</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    return;
+  }
+
+  canvasWrapDow.style.display = '';
+  tableEl.style.display = 'none';
+
+  destroyChart('dow');
+  charts.dow = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: DOW,
+      datasets: [
+        {
+          label: 'Total Views',
+          data: dowViews,
+          backgroundColor: dowViews.map(v => v === maxTotal ? '#ff0050' : 'rgba(255,0,80,0.4)'),
+          borderRadius: 8,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Avg Views per Occurrence',
+          data: avgViews,
+          type: 'line',
+          borderColor: '#00d4ff',
+          backgroundColor: 'transparent',
+          pointBackgroundColor: avgViews.map(v => v === maxAvg ? '#00d4ff' : 'rgba(0,212,255,0.5)'),
+          pointRadius: 6,
+          borderWidth: 2,
+          tension: 0.3,
+          yAxisID: 'y2'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: 'Total Views' }, grid: { color: gc } },
+        y2: { beginAtZero: true, position: 'right', title: { display: true, text: 'Avg Views / Day' }, grid: { display: false } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===========================
+// FIRST 48 HOURS VELOCITY
+// ===========================
+function buildVelocityChart() {
+  const gc = getGridColor();
+  const vbd = DATA.videoByDay || [];
+  if (!vbd.length) {
+    document.getElementById('velocityChart').style.display = 'none';
+    return;
+  }
+
+  const titleMap = {};
+  (DATA.content || []).filter(r => r.video_id).forEach(r => { titleMap[r.video_id] = r.title; });
+
+  // Find launch day (earliest date) per video
+  const launchDay = {};
+  vbd.forEach(r => {
+    if (!launchDay[r.video] || r.day < launchDay[r.video]) launchDay[r.video] = r.day;
+  });
+
+  // Build lookup
+  const lookup = {};
+  vbd.forEach(r => {
+    if (!lookup[r.video]) lookup[r.video] = {};
+    lookup[r.video][r.day] = num(r.views);
+  });
+
+  const videoIds = Object.keys(launchDay);
+
+  // For each video get views on D1, D2, D3, D4, D5
+  const days = 5;
+  const shortLabels = videoIds.map(vid => {
+    const t = titleMap[vid] || vid;
+    return t.length > 25 ? t.substring(0, 25) + '...' : t;
+  });
+
+  const dayColors = ['#ff0050','#00d4ff','#7c3aed','#10b981','#f59e0b'];
+
+  const datasets = Array.from({ length: days }, (_, di) => ({
+    label: `D${di + 1}`,
+    data: videoIds.map(vid => {
+      const launch = new Date(launchDay[vid] + 'T00:00:00');
+      launch.setDate(launch.getDate() + di);
+      const key = launch.toISOString().slice(0, 10);
+      return lookup[vid][key] || 0;
+    }),
+    backgroundColor: dayColors[di],
+    borderRadius: 5,
+    borderWidth: 0
+  }));
+
+  destroyChart('velocity');
+  charts.velocity = new Chart(document.getElementById('velocityChart'), {
+    type: 'bar',
+    data: { labels: shortLabels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true } },
+        tooltip: { callbacks: { title: ctx => titleMap[videoIds[ctx[0].dataIndex]] || videoIds[ctx[0].dataIndex] } }
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: 'Views' }, grid: { color: gc } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===========================
+// ENGAGEMENT FUNNEL
+// ===========================
+let funnelView = 'chart';
+
+function setFunnelView(view, btn) {
+  funnelView = view;
+  document.querySelectorAll('#funnelToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildEngagementFunnel();
+}
+
+function buildEngagementFunnel() {
+  const gc = getGridColor();
+  const eng = DATA.engagement || [];
+  const content = (DATA.content || []).filter(r => r.video_id);
+  const canvas = document.getElementById('funnelChart');
+  const tableEl = document.getElementById('funnelTable');
+  if (!eng.length) return;
+
+  const titleMap = {};
+  content.forEach(r => { titleMap[r.video_id] = r.title; });
+
+  const subsMap = {};
+  content.forEach(r => { subsMap[r.video_id] = num(r.subscribers_gained); });
+
+  const sorted = [...eng].sort((a, b) => num(b.views) - num(a.views));
+  const pct = (val, views) => views ? +((num(val) / num(views)) * 100).toFixed(1) : 0;
+
+  const canvasWrap = document.getElementById('funnelChartWrap');
+  if (funnelView === 'table') {
+    canvasWrap.style.display = 'none';
+    tableEl.style.display = '';
+    destroyChart('funnel');
+    const rows = sorted.map(r => {
+      const title = titleMap[r.video] || r.video;
+      const shortTitle = title.length > 50 ? title.substring(0, 50) + '...' : title;
+      const engPct   = pct(r.engagedViews, r.views);
+      const likePct  = pct(r.likes, r.views);
+      const sharePct = pct(r.shares, r.views);
+      const subPct   = pct(subsMap[r.video], r.views);
+      return `<tr>
+        <td title="${title}">${shortTitle}</td>
+        <td style="text-align:center">${fmt(num(r.views))}</td>
+        <td style="text-align:center;color:#00d4ff;font-weight:600">${engPct}%</td>
+        <td style="text-align:center;color:#7c3aed;font-weight:600">${likePct}%</td>
+        <td style="text-align:center;color:#f59e0b;font-weight:600">${sharePct}%</td>
+        <td style="text-align:center;color:#10b981;font-weight:600">${subPct}%</td>
+      </tr>`;
+    }).join('');
+    tableEl.innerHTML = `<table class="data-table">
+      <thead><tr>
+        <th>Video</th>
+        <th style="text-align:center">Views</th>
+        <th style="text-align:center;color:#00d4ff">Engaged %</th>
+        <th style="text-align:center;color:#7c3aed">Like Rate %</th>
+        <th style="text-align:center;color:#f59e0b">Share Rate %</th>
+        <th style="text-align:center;color:#10b981">Sub Conv. %</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    return;
+  }
+
+  canvasWrap.style.display = '';
+  tableEl.style.display = 'none';
+
+  const shortLabels = sorted.map(r => {
+    const t = titleMap[r.video] || r.video;
+    return t.length > 22 ? t.substring(0, 22) + '...' : t;
+  });
+
+  destroyChart('funnel');
+  charts.funnel = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: shortLabels,
+      datasets: [
+        { label: 'Engaged Views %', data: sorted.map(r => pct(r.engagedViews, r.views)), backgroundColor: '#00d4ff', borderRadius: 4 },
+        { label: 'Like Rate %',     data: sorted.map(r => pct(r.likes, r.views)),         backgroundColor: '#7c3aed', borderRadius: 4 },
+        { label: 'Share Rate %',    data: sorted.map(r => pct(r.shares, r.views)),         backgroundColor: '#f59e0b', borderRadius: 4 },
+        { label: 'Sub Conv. Rate %',data: sorted.map(r => pct(subsMap[r.video], r.views)), backgroundColor: '#10b981', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${ctx.raw}%`,
+            afterBody: ctx => [`Views: ${fmt(num(sorted[ctx[0].dataIndex].views))}`]
+          }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: '% of Views' }, grid: { color: gc } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===========================
+// CALENDAR HEATMAP
+// ===========================
+function buildCalendarHeatmap() {
+  const el = document.getElementById('calendarHeatmap');
+  const fd = getFilteredDays();
+  if (!fd.length) { el.innerHTML = ''; return; }
+
+  const viewMap = {};
+  fd.forEach(d => { viewMap[d.day] = num(d.views); });
+  const maxViews = Math.max(...fd.map(d => num(d.views)), 1);
+
+  const fromDate = new Date(fd[0].day + 'T00:00:00');
+  const toDate   = new Date(fd[fd.length - 1].day + 'T00:00:00');
+
+  // Align to start of week (Sun)
+  const start = new Date(fromDate);
+  start.setDate(start.getDate() - start.getDay());
+  const end = new Date(toDate);
+  end.setDate(end.getDate() + (6 - end.getDay()));
+
+  // Build weeks
+  const weeks = [];
+  let cur = new Date(start);
+  while (cur <= end) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      const dateStr = cur.toISOString().split('T')[0];
+      week.push({ date: dateStr, views: viewMap[dateStr] ?? -1,
+        inRange: cur >= fromDate && cur <= toDate });
+      cur.setDate(cur.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  // Month labels row: one label per week, show month when it changes
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let lastMonth = -1;
+  const monthLabels = weeks.map(week => {
+    const m = new Date(week[0].date + 'T00:00:00').getMonth();
+    if (m !== lastMonth) { lastMonth = m; return monthNames[m]; }
+    return '';
+  });
+
+  // Color function — shades of brand accent (red→dark red)
+  function cellColor(v, inRange) {
+    if (!inRange || v < 0) return 'var(--border)';
+    if (v === 0) return 'rgba(255,0,80,0.08)';
+    const t = Math.pow(v / maxViews, 0.6);
+    const r = Math.round(255);
+    const g = Math.round(0 + (1-t) * 80);
+    const b = Math.round(80 * (1-t));
+    const a = 0.2 + t * 0.8;
+    return `rgba(${r},${g},${b},${a.toFixed(2)})`;
+  }
+
+  const dayLabels = ['S','M','T','W','T','F','S'];
+
+  // Render: y-labels + weeks grid
+  const yLabels = dayLabels.map(l =>
+    `<div class="cal-y-label">${l}</div>`).join('');
+
+  const weekCols = weeks.map((week, wi) => {
+    const cells = week.map(day => {
+      const bg = cellColor(day.views, day.inRange);
+      const tip = day.inRange && day.views >= 0
+        ? `${day.date}: ${day.views} views`
+        : day.date;
+      return `<div class="cal-cell${!day.inRange ? ' out-range' : ''}"
+        style="background:${bg}" title="${tip}"></div>`;
+    }).join('');
+    const mLabel = monthLabels[wi]
+      ? `<div style="font-size:10px;color:var(--text-muted);height:18px;text-align:center;line-height:18px">${monthLabels[wi]}</div>`
+      : `<div style="height:18px"></div>`;
+    return `<div style="display:flex;flex-direction:column;gap:3px">${mLabel}${cells}</div>`;
+  }).join('');
+
+  // Legend
+  const legendCells = [0.08, 0.25, 0.45, 0.65, 0.85].map(t => {
+    const a = 0.2 + t * 0.8;
+    return `<div class="cal-legend-cell" style="background:rgba(255,${Math.round((1-t)*80)},${Math.round(80*(1-t))},${a.toFixed(2)})"></div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="cal-container">
+      <div class="cal-y-labels" style="padding-top:21px">${yLabels}</div>
+      <div style="display:flex;gap:3px">${weekCols}</div>
+    </div>
+    <div class="cal-legend">
+      <span>Less</span>
+      <div class="cal-legend-cells">${legendCells}</div>
+      <span>More</span>
+      <span style="margin-left:12px;color:var(--text-muted)">· hover for exact count</span>
+    </div>`;
+}
+
+// ===========================
+// REBUILD ALL
+// ===========================
+function rebuildAll() {
+  updateKPIs();
+  buildOverviewCharts();
+  buildCalendarHeatmap();
+  buildDayOfWeekChart();
+  buildVideoSection();
+  buildVideoDayMatrix();
+  buildVelocityChart();
+  buildEngagementScorecard();
+  buildEngagementFunnel();
+  buildVideoGrowthChart();
+  buildVideoTrafficSection();
+  buildTrafficSection();
+  buildDiscoverySection();
+  buildAudienceSection();
+  buildRetentionSection();
+  buildInsights();
+}
+
+// ===========================
+// INIT
+// ===========================
+async function init() {
+  const ok = await loadAllData();
+  if (!ok) {
+    setStatus('err', 'Failed to load CSV files. Make sure the dashboard HTML is in the same folder as youtube_analytics_export/');
+    return;
+  }
+  setupDateFilter();
+  rebuildAll();
+}
+
+init();
+</script>
+</body>
+</html>

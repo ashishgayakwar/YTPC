@@ -1,0 +1,30 @@
+channels:
+  - name: Skin Health Simplified
+    slug: primary
+    client_secret: client_secret.json
+    token_file: token_primary.json
+    channel_id: UCFLd5nJc7l1i5igRy05mppg
+
+  - name: Orthopedic Care
+    slug: secondary
+    client_secret: client_secret.json
+    token_file: token_secondary.json
+    channel_id: UCP1X4OSwFwxuIiiPSf3PpIA
+
+  - name: ENT Health Guide
+    slug: third
+    client_secret: client_secret.json
+    token_file: token_third.json
+    channel_id: UCBHyrN6ZAI0BAz78mihVvlg
+
+  - name: Daily Care Doctor
+    slug: fourth
+    client_secret: client_secret.json
+    token_file: token_fourth.json
+    channel_id: UCwyGJW8oRFPMqIaR6F-YWhg
+
+  - name: Health Insurance Guide India
+    slug: fifth
+    client_secret: client_secret.json
+    token_file: token_fifth.json
+    channel_id: UC3DRwwMugezKrwnP2uDPZpw

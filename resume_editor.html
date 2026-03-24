@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Editor – Ashish Gayakwar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── TOOLBAR ── */
+  #toolbar {
+    width: 280px; min-width: 260px; background: #1e293b; color: #e2e8f0;
+    display: flex; flex-direction: column; overflow-y: auto; padding: 16px; gap: 12px;
+  }
+  #toolbar h2 { font-size: 15px; color: #93c5fd; letter-spacing: .5px; padding-bottom: 8px; border-bottom: 1px solid #334155; }
+  .tb-group { background: #0f172a; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .tb-group label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
+  .tb-group select, .tb-group input[type=number], .tb-group input[type=text] {
+    width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid #334155;
+    background: #1e293b; color: #e2e8f0; font-size: 13px;
+  }
+  .tb-group select:focus, .tb-group input:focus { outline: none; border-color: #3b82f6; }
+  .tb-btn {
+    width: 100%; padding: 8px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: background .15s;
+  }
+  .btn-blue  { background: #2563eb; color: #fff; }
+  .btn-blue:hover  { background: #1d4ed8; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-green:hover { background: #15803d; }
+  .btn-red   { background: #dc2626; color: #fff; }
+  .btn-red:hover   { background: #b91c1c; }
+  .btn-gray  { background: #374151; color: #e2e8f0; }
+  .btn-gray:hover  { background: #4b5563; }
+  .btn-amber { background: #d97706; color: #fff; }
+  .btn-amber:hover { background: #b45309; }
+
+  #selected-info {
+    font-size: 11px; color: #fbbf24; background: #1c1917;
+    border-radius: 5px; padding: 6px 8px; min-height: 28px; word-break: break-all;
+  }
+
+  /* ── CANVAS ── */
+  #canvas-wrap {
+    flex: 1; overflow-y: auto; padding: 32px 24px; background: #e5e7eb;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #resume-paper {
+    background: #fff; width: 816px; min-height: 1056px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.18);
+    padding: 48px 56px; position: relative;
+  }
+
+  /* ── RESUME ELEMENTS ── */
+  .r-name {
+    font-size: 28px; font-weight: 800; text-align: center;
+    color: #1e293b; letter-spacing: 1px;
+    outline: none; border: 2px dashed transparent; border-radius: 4px; padding: 2px 6px;
+    cursor: pointer;
+  }
+  .r-tagline {
+    font-size: 14px; text-align: center; color: #475569; margin-top: 2px;
+    outline: none; border: 2px dashed transparent; border-radius: 4px; padding: 2px 6px;
+    cursor: pointer;
+  }
+  .r-contact {
+    font-size: 12px; text-align: center; color: #475569; margin-top: 4px;
+    outline: none; border: 2px dashed transparent; border-radius: 4px; padding: 2px 6px;
+    cursor: pointer;
+  }
+  .r-divider { border: none; border-top: 2px solid #334155; margin: 12px 0; }
+
+  .r-section { margin-top: 16px; }
+  .r-section-header {
+    font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;
+    color: #1e40af; border-bottom: 1.5px solid #bfdbfe; padding-bottom: 3px; margin-bottom: 8px;
+    outline: none; border-left: 0; border-right: 0; border-top: 0;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .r-section-header .sec-del {
+    display: none; background: #dc2626; color: #fff; border: none; border-radius: 3px;
+    font-size: 10px; cursor: pointer; padding: 1px 5px; line-height: 1.4;
+  }
+  .r-section-header:hover .sec-del { display: inline-block; }
+
+  .r-job-title-line {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 1px;
+  }
+  .r-job-company {
+    font-size: 13px; font-weight: 800; color: #1e293b;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; padding: 1px 4px; cursor: pointer;
+  }
+  .r-job-location {
+    font-size: 11px; color: #64748b;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; padding: 1px 4px; cursor: pointer;
+  }
+  .r-job-role-line {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;
+  }
+  .r-job-role {
+    font-size: 12px; font-weight: 600; color: #334155; font-style: italic;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; padding: 1px 4px; cursor: pointer;
+  }
+  .r-job-dates {
+    font-size: 11px; color: #64748b;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; padding: 1px 4px; cursor: pointer;
+  }
+
+  .r-bullet {
+    font-size: 12px; color: #1e293b; margin: 3px 0 3px 16px;
+    padding-left: 12px; position: relative; line-height: 1.5;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; cursor: pointer;
+  }
+  .r-bullet::before { content: "•"; position: absolute; left: 0; color: #3b82f6; }
+
+  .r-text {
+    font-size: 12px; color: #334155; margin: 3px 0; line-height: 1.5;
+    outline: none; border: 2px dashed transparent; border-radius: 3px; padding: 1px 4px; cursor: pointer;
+  }
+
+  /* ── Selected state ── */
+  [contenteditable]:focus,
+  .selected-el {
+    border: 2px dashed #3b82f6 !important;
+    background: #eff6ff !important;
+  }
+  [contenteditable]:focus { background: #fff !important; }
+
+  /* ── Add-line bar ── */
+  .add-line-bar {
+    display: flex; align-items: center; gap: 4px; margin: 2px 0;
+    opacity: 0; transition: opacity .15s;
+  }
+  .r-section:hover .add-line-bar, .add-line-bar:hover { opacity: 1; }
+  .add-line-bar button {
+    font-size: 10px; padding: 2px 7px; border: 1px solid #cbd5e1; border-radius: 4px;
+    background: #f8fafc; color: #475569; cursor: pointer;
+  }
+  .add-line-bar button:hover { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; }
+
+  /* ── Modal ── */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+  #modal-box {
+    background: #1e293b; border-radius: 10px; padding: 24px; width: 400px;
+    color: #e2e8f0; display: flex; flex-direction: column; gap: 12px;
+  }
+  #modal-box h3 { font-size: 15px; color: #93c5fd; }
+  #modal-box input, #modal-box select {
+    width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #334155;
+    background: #0f172a; color: #e2e8f0; font-size: 13px;
+  }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-btns button { padding: 7px 18px; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; }
+  #modal-ok { background: #2563eb; color: #fff; }
+  #modal-cancel { background: #374151; color: #e2e8f0; }
+
+  /* export notice */
+  #export-status {
+    font-size: 11px; color: #86efac; background: #14532d;
+    border-radius: 5px; padding: 6px 8px; display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ TOOLBAR ══════════ -->
+<div id="toolbar">
+  <h2>✏️ Resume Editor</h2>
+
+  <div class="tb-group">
+    <label>Selected element</label>
+    <div id="selected-info">Click any text on the resume</div>
+  </div>
+
+  <!-- Font -->
+  <div class="tb-group">
+    <label>Font family</label>
+    <select id="font-family">
+      <option value="Arial">Arial</option>
+      <option value="Calibri">Calibri</option>
+      <option value="'Times New Roman'">Times New Roman</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Garamond">Garamond</option>
+      <option value="Verdana">Verdana</option>
+      <option value="Tahoma">Tahoma</option>
+      <option value="'Trebuchet MS'">Trebuchet MS</option>
+      <option value="'Courier New'">Courier New</option>
+      <option value="'Palatino Linotype'">Palatino Linotype</option>
+      <option value="'Book Antiqua'">Book Antiqua</option>
+    </select>
+    <label>Font size (pt)</label>
+    <input type="number" id="font-size" value="12" min="6" max="72" step="1">
+    <button class="tb-btn btn-blue" onclick="applyFont()">Apply to selected</button>
+    <button class="tb-btn btn-gray" onclick="applyFontAll()">Apply font to entire resume</button>
+  </div>
+
+  <!-- Add content -->
+  <div class="tb-group">
+    <label>Add new section</label>
+    <input type="text" id="new-section-name" placeholder="e.g. Achievements">
+    <button class="tb-btn btn-green" onclick="addSection()">+ Add Section</button>
+  </div>
+
+  <div class="tb-group">
+    <label>Add line to selected section</label>
+    <select id="line-type">
+      <option value="bullet">Bullet point</option>
+      <option value="text">Plain text</option>
+      <option value="job">Job entry (company + role)</option>
+    </select>
+    <button class="tb-btn btn-green" onclick="addLineToSelected()">+ Add Line</button>
+  </div>
+
+  <!-- Actions -->
+  <div class="tb-group">
+    <label>Actions</label>
+    <button class="tb-btn btn-red" onclick="deleteSelected()">🗑 Delete selected element</button>
+    <button class="tb-btn btn-amber" onclick="moveUp()">↑ Move element up</button>
+    <button class="tb-btn btn-amber" onclick="moveDown()">↓ Move element down</button>
+  </div>
+
+  <!-- Export -->
+  <div class="tb-group">
+    <label>Export</label>
+    <button class="tb-btn btn-blue" onclick="exportHTML()">💾 Save as HTML</button>
+    <button class="tb-btn btn-green" onclick="printResume()">🖨 Print / Save as PDF</button>
+    <div id="export-status">Saved!</div>
+  </div>
+</div>
+
+<!-- ══════════ CANVAS ══════════ -->
+<div id="canvas-wrap">
+<div id="resume-paper">
+
+  <!-- Header -->
+  <div class="r-name" contenteditable="true" data-label="Name">ASHISH GAYAKWAR</div>
+  <div class="r-tagline" contenteditable="true" data-label="Tagline">AI Product Leader</div>
+  <div class="r-contact" contenteditable="true" data-label="Contact">09968582240 · ashishgayakwar3@gmail.com · linkedin.com/in/ashishgayakwar · Gurugram, India</div>
+  <hr class="r-divider">
+
+  <!-- Professional Summary -->
+  <div class="r-section" data-section="Professional Summary">
+    <div class="r-section-header">Professional Summary <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-text" contenteditable="true" data-label="Summary text">AI, Product &amp; Transformation leader with 10+ years building acquisition, intelligence, and automation systems across Healthcare and D2C. Delivered impact at scale — ₹350Cr+ revenue, 100K+ DAU, and 60K+ annual surgeries — through 0→1 products, production RAG systems, LLM pipelines, and platform automation. Combines technical depth with leadership to drive business growth, process efficiency, and scale.</div>
+    <div class="r-text" contenteditable="true" data-label="Summary text 2">Led cross-functional teams across product, operations, analytics, and engineering to drive AI adoption.</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button></div>
+  </div>
+
+  <!-- Work Experience -->
+  <div class="r-section" data-section="Work Experience">
+    <div class="r-section-header">Work Experience <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+
+    <!-- Pristyn Care -->
+    <div class="r-job-title-line">
+      <div class="r-job-company" contenteditable="true" data-label="Company">PRISTYN CARE</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Associate Director-Product Management</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">05/2022 - Present</div>
+    </div>
+    <div class="r-text" contenteditable="true" data-label="Sub-heading" style="font-weight:700;font-style:italic;color:#1e40af;">AI-Assisted Decision, Knowledge &amp; Quality Systems</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Led end-to-end AI call scoring system using Whisper, Pyannote, and Claude Sonnet, scaling QA coverage from 5% to 100% across 10K+ monthly calls and improving surgery-ready lead conversion by 22%.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built AI reporting workflow across 20+ data sources and 8 teams, reducing manual analysis time from 3 days to 2 hours and eliminating 90+ Excel-based reports.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Architected intelligent knowledge platform using RAG to centralize 50K+ historical product/ops decisions, cutting knowledge discovery time by 70% and enabling 200+ employees to self-serve critical context—eliminating 15+ hours/week of manual research.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built AI-driven training and certification platform using Synthesia for BD and calling agents, achieving 100% adoption. Automated manual onboarding through score-based assessments, improving quality control while eliminating trainer dependency and training-team cost.</div>
+    <div class="r-text" contenteditable="true" data-label="Sub-heading" style="font-weight:700;font-style:italic;color:#1e40af;">Growth &amp; Conversion</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Scaled patient acquisition and conversion platform from 15K to 35K+ daily users (130% growth), increasing conversion by 28% and driving ₹60Cr+ annual revenue with 20K+ monthly transactions.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built and scaled Patient App (Android + iOS) as a surgical acquisition platform driving 250+ monthly surgeries and ₹12Cr+ annual revenue.</div>
+    <div class="r-text" contenteditable="true" data-label="Sub-heading" style="font-weight:700;font-style:italic;color:#1e40af;">Platform &amp; Scale</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built scalable hospital onboarding platform enabling 10 launches in 5 months, reducing deployment time from 3 months to under 2 weeks and automating 80% of operational workflows.</div>
+
+    <!-- beatXP -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">BEATXP</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">E-commerce &amp; D2C Lead (beatXP by Pristyn Care)</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">05/2022 - Present</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Owned core e-commerce product driving ₹300Cr+ GMV and 3K+ daily orders, improving conversion by 25%, reducing cart abandonment by 22%, and improving unit economics through returns reduction.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Launched the beatXP FIT app, surpassing 1M+ downloads, with 100K+ DAU and 1M+ MAU with a 4.5 rating on Play Store.</div>
+
+    <!-- Practo -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">PRACTO</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Senior Product Manager</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">06/2021 - 05/2022</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Launched Practo Care Surgeries 0→1 across web and mobile, scaling to 1,500+ surgeries/month within a year with end-to-end ownership of the patient journey.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built automated lead allocation engine on LeadSquared from scratch, reducing manual routing time by 90% and improving lead-to-surgery conversion 30%.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built self-serve CMS enabling non-technical teams to create 5,000+ marketing pages independently—cutting publish time from 1 week to 2 hours.</div>
+
+    <!-- Reckitt -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">RECKITT</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Product Lead</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">03/2021 - 06/2021</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Led digital product for Reckitt's D2C India channel across three major brands — Durex, Enfamil, and Finish.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Drove website and landing page improvements focused on CRO, improving conversion metrics across brand digital properties.</div>
+
+    <!-- HealthKart -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">HEALTHKART</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Senior Product Manager</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">07/2019 - 03/2021</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Spearheaded HK 2.0 — shipping new product features, conversion initiatives, and a new business vertical, driving measurable growth.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Launched HK Consult 0→1, owning the full product lifecycle from ideation to execution—scaling to 2,000+ consultations/month.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Integrated AI-powered chatbot achieving 90%+ automation rate, reducing inbound support calls by 40%.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Led end-to-end product development for HK Mobile App (Android &amp; iOS), growing to 1M+ downloads.</div>
+
+    <!-- Dr Lal PathLabs -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">DR LALPATHLABS</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Product Manager</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">12/2017 - 07/2019</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Won the 2018 FICCI Service Excellence Award for outstanding product innovation in medical diagnostics.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Personally led India's first SMART LAB launch and drove its PAN-India expansion — digitizing 50+ satellite labs across 15 cities.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Delivered Dr. Lal PathLabs mobile app (Android &amp; iOS) with e-commerce integration, achieving 1M+ users within 18 months of launch.</div>
+
+    <!-- FNP -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">FNP</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Product Manager</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">11/2017 - 12/2017</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Built executive-facing analytics dashboards on Adobe Omniture, adopted by CXO team for weekly business reviews — delivered in under 3 weeks.</div>
+
+    <!-- Tolexo -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">TOLEXO</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">Product Manager</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">04/2016 - 04/2017</div>
+    </div>
+    <div class="r-text" contenteditable="true" data-label="Text" style="font-size:11px;color:#64748b;">Indiamart's B2B ecommerce marketplace</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Drew insights from visitor interactions to increase conversion rates &amp; improve User Experience.</div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Part of mobile team (Android &amp; iOS) driving analytics-based features and enhancements.</div>
+
+    <!-- Philips -->
+    <div class="r-job-title-line" style="margin-top:10px;">
+      <div class="r-job-company" contenteditable="true" data-label="Company">PHILIPS</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Gurugram, India</div>
+    </div>
+    <div class="r-job-role-line">
+      <div class="r-job-role" contenteditable="true" data-label="Role">MBA Summer Intern</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">04/2015 - 06/2015</div>
+    </div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">Worked on optimizing the Leads Funnel for the Lighting division.</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button><button onclick="addLineTo(this,'job')">+ Job Entry</button></div>
+  </div>
+
+  <!-- Projects -->
+  <div class="r-section" data-section="Projects">
+    <div class="r-section-header">Projects <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-text" contenteditable="true" data-label="Sub-heading" style="font-weight:700;color:#1e293b;">AI PRODUCT LEADERSHIP &amp; COMMUNITY CONTRIBUTION</div>
+    <div class="r-text" contenteditable="true" data-label="Text">Building AI products in public to advance the practice of AI Product Management and democratize learning:</div>
+    <div class="r-text" contenteditable="true" data-label="Project title" style="font-weight:700;">AI Shorts – AI Learning Platform (www.aipmworld.com)</div>
+    <div class="r-text" contenteditable="true" data-label="Project desc">Production RAG system delivering grounded AI concept explanations through chunking, embeddings, and retrieval—helping 1,000+ aspiring AI PMs understand complex concepts.</div>
+    <div class="r-text" contenteditable="true" data-label="Project title" style="font-weight:700;">AI Resume Analyzer &amp; Case Study Generator</div>
+    <div class="r-text" contenteditable="true" data-label="Project desc">LLM-powered tools for structured hiring evaluation and product case analysis—shared freely with the PM community to standardize interview preparation.</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button></div>
+  </div>
+
+  <!-- Education -->
+  <div class="r-section" data-section="Education">
+    <div class="r-section-header">Education <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-job-title-line">
+      <div class="r-job-company" contenteditable="true" data-label="Institution">Faculty of Management Studies – University of Delhi</div>
+      <div class="r-job-dates" contenteditable="true" data-label="Dates">08/2014 - 04/2016</div>
+    </div>
+    <div class="r-job-role" contenteditable="true" data-label="Degree" style="display:block;margin-bottom:6px;">Master of Business Administration (MBA)</div>
+    <div class="r-job-title-line">
+      <div class="r-job-company" contenteditable="true" data-label="Institution">Delhi College of Engineering</div>
+      <div class="r-job-location" contenteditable="true" data-label="Location">Delhi, India</div>
+    </div>
+    <div class="r-job-role" contenteditable="true" data-label="Degree" style="display:block;margin-bottom:6px;">Bachelor of Engineering (ECE)</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'text')">+ Text</button><button onclick="addLineTo(this,'job')">+ Entry</button></div>
+  </div>
+
+  <!-- Certifications -->
+  <div class="r-section" data-section="Certifications">
+    <div class="r-section-header">Certifications <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-bullet" contenteditable="true" data-label="Certification">AWS Technical Essentials – Amazon Web Services (AWS)</div>
+    <div class="r-bullet" contenteditable="true" data-label="Certification">SIX SIGMA Yellow Belt – Think Excellence</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button></div>
+  </div>
+
+  <!-- Skills -->
+  <div class="r-section" data-section="Skills">
+    <div class="r-section-header">Skills <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>AI &amp; Product Intelligence:</strong> RAG Pipelines, LLM Integration, Prompt Engineering, OpenAI Whisper, Claude Sonnet, Pyannote, Automated Decision Systems</div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>Product &amp; Strategy:</strong> Product Lifecycle Management, OKR Definition &amp; Alignment, Strategic Roadmapping, Cross-Functional Leadership, User Research &amp; Interviews</div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>Growth &amp; Analytics:</strong> Funnel Analysis, A/B Testing, Conversion Rate Optimization (CRO), Google Analytics (GA4), Omniture, SQL, MongoDB</div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>Mobile &amp; App Platforms:</strong> Play Dev Console, Firebase, Crashlytics, App Store Connect, Push Notification Strategy</div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>Ecommerce:</strong> Magento, Shopify, Self-Serve CMS Development, Clevertap, WebEngage</div>
+    <div class="r-text" contenteditable="true" data-label="Skill group"><strong>Design &amp; Prototyping:</strong> Figma, Adobe XD, Balsamiq</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button></div>
+  </div>
+
+</div><!-- resume-paper -->
+</div><!-- canvas-wrap -->
+
+<!-- ══════════ MODAL ══════════ -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <h3 id="modal-title">Add Job Entry</h3>
+    <input type="text" id="modal-company" placeholder="Company name">
+    <input type="text" id="modal-location" placeholder="Location (optional)">
+    <input type="text" id="modal-role" placeholder="Role / Title">
+    <input type="text" id="modal-dates" placeholder="Dates (e.g. 01/2023 - Present)">
+    <div class="modal-btns">
+      <button id="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button id="modal-ok" onclick="confirmModal()">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let selectedEl = null;
+let pendingAddBar = null; // which add-line-bar triggered modal
+
+// ── Selection ──
+document.getElementById('resume-paper').addEventListener('click', function(e) {
+  const el = e.target.closest('[contenteditable], .r-section-header');
+  if (!el || el.classList.contains('sec-del')) return;
+  if (selectedEl) selectedEl.classList.remove('selected-el');
+  selectedEl = el;
+  selectedEl.classList.add('selected-el');
+  const label = el.getAttribute('data-label') || el.className.split(' ')[0];
+  document.getElementById('selected-info').textContent = '📌 ' + label;
+  // sync font controls
+  const cs = window.getComputedStyle(el);
+  const fam = cs.fontFamily.replace(/['"]/g,'').split(',')[0].trim();
+  const sel = document.getElementById('font-family');
+  for (let o of sel.options) { if (o.value.replace(/['"]/g,'') === fam) { sel.value = o.value; break; } }
+  document.getElementById('font-size').value = Math.round(parseFloat(cs.fontSize) * 0.75);
+});
+
+// ── Font ──
+function applyFont() {
+  if (!selectedEl) return alert('Click an element first.');
+  selectedEl.style.fontFamily = document.getElementById('font-family').value;
+  selectedEl.style.fontSize   = document.getElementById('font-size').value + 'pt';
+}
+function applyFontAll() {
+  const fam  = document.getElementById('font-family').value;
+  const size = document.getElementById('font-size').value + 'pt';
+  document.querySelectorAll('[contenteditable]').forEach(el => {
+    el.style.fontFamily = fam;
+    el.style.fontSize   = size;
+  });
+}
+
+// ── Add Section ──
+function addSection() {
+  const name = document.getElementById('new-section-name').value.trim();
+  if (!name) return alert('Enter a section name.');
+  const sec = document.createElement('div');
+  sec.className = 'r-section';
+  sec.dataset.section = name;
+  sec.innerHTML = `
+    <div class="r-section-header">${name} <button class="sec-del" onclick="deleteSection(this)">✕</button></div>
+    <div class="r-bullet" contenteditable="true" data-label="Bullet">New bullet point — click to edit</div>
+    <div class="add-line-bar"><button onclick="addLineTo(this,'bullet')">+ Bullet</button><button onclick="addLineTo(this,'text')">+ Text</button><button onclick="addLineTo(this,'job')">+ Job Entry</button></div>`;
+  document.getElementById('resume-paper').appendChild(sec);
+  document.getElementById('new-section-name').value = '';
+}
+
+// ── Add line via sidebar ──
+function addLineToSelected() {
+  const sec = selectedEl ? selectedEl.closest('.r-section') : null;
+  if (!sec) return alert('Click inside a section first.');
+  const type = document.getElementById('line-type').value;
+  const bar = sec.querySelector('.add-line-bar');
+  addLineCore(bar, type);
+}
+
+// ── Add line via inline bar ──
+function addLineTo(btn, type) {
+  const bar = btn.closest('.add-line-bar');
+  addLineCore(bar, type);
+}
+
+function addLineCore(bar, type) {
+  if (type === 'job') {
+    pendingAddBar = bar;
+    openModal();
+    return;
+  }
+  const el = document.createElement('div');
+  if (type === 'bullet') {
+    el.className = 'r-bullet';
+    el.setAttribute('contenteditable', 'true');
+    el.setAttribute('data-label', 'Bullet');
+    el.textContent = 'New bullet — click to edit';
+  } else {
+    el.className = 'r-text';
+    el.setAttribute('contenteditable', 'true');
+    el.setAttribute('data-label', 'Text');
+    el.textContent = 'New line — click to edit';
+  }
+  bar.parentNode.insertBefore(el, bar);
+  el.focus();
+  selectAll(el);
+}
+
+// ── Delete selected element ──
+function deleteSelected() {
+  if (!selectedEl) return alert('Select an element first.');
+  if (!confirm('Delete this element?')) return;
+  selectedEl.remove();
+  selectedEl = null;
+  document.getElementById('selected-info').textContent = 'Click any text on the resume';
+}
+
+// ── Delete section ──
+function deleteSection(btn) {
+  const sec = btn.closest('.r-section');
+  if (confirm('Delete entire "' + sec.dataset.section + '" section?')) sec.remove();
+}
+
+// ── Move ──
+function moveUp() {
+  if (!selectedEl) return;
+  const prev = selectedEl.previousElementSibling;
+  if (prev) selectedEl.parentNode.insertBefore(selectedEl, prev);
+}
+function moveDown() {
+  if (!selectedEl) return;
+  const next = selectedEl.nextElementSibling;
+  if (next && next.nextSibling) selectedEl.parentNode.insertBefore(next, selectedEl);
+  else if (next) selectedEl.parentNode.appendChild(selectedEl);
+}
+
+// ── Modal ──
+function openModal() {
+  document.getElementById('modal-company').value = '';
+  document.getElementById('modal-location').value = '';
+  document.getElementById('modal-role').value = '';
+  document.getElementById('modal-dates').value = '';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+function confirmModal() {
+  const co  = document.getElementById('modal-company').value || 'Company';
+  const loc = document.getElementById('modal-location').value || '';
+  const role= document.getElementById('modal-role').value || 'Role';
+  const dt  = document.getElementById('modal-dates').value || '';
+  const frag = document.createDocumentFragment();
+
+  const titleLine = document.createElement('div');
+  titleLine.className = 'r-job-title-line';
+  titleLine.style.marginTop = '10px';
+  titleLine.innerHTML = `
+    <div class="r-job-company" contenteditable="true" data-label="Company">${co}</div>
+    <div class="r-job-location" contenteditable="true" data-label="Location">${loc}</div>`;
+  frag.appendChild(titleLine);
+
+  const roleLine = document.createElement('div');
+  roleLine.className = 'r-job-role-line';
+  roleLine.innerHTML = `
+    <div class="r-job-role" contenteditable="true" data-label="Role">${role}</div>
+    <div class="r-job-dates" contenteditable="true" data-label="Dates">${dt}</div>`;
+  frag.appendChild(roleLine);
+
+  const bullet = document.createElement('div');
+  bullet.className = 'r-bullet';
+  bullet.setAttribute('contenteditable','true');
+  bullet.setAttribute('data-label','Bullet');
+  bullet.textContent = 'Add your achievement here';
+  frag.appendChild(bullet);
+
+  if (pendingAddBar) {
+    pendingAddBar.parentNode.insertBefore(frag, pendingAddBar);
+    pendingAddBar = null;
+  }
+  closeModal();
+}
+
+// ── Export HTML ──
+function exportHTML() {
+  const html = '<!DOCTYPE html>\n<html>\n<head><meta charset="UTF-8"><title>Resume</title></head>\n<body style="margin:0;padding:32px;">\n' + document.getElementById('resume-paper').outerHTML + '\n</body></html>';
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Ashish_Resume_Updated.html';
+  a.click();
+  const s = document.getElementById('export-status');
+  s.style.display = 'block';
+  setTimeout(() => s.style.display = 'none', 2500);
+}
+
+// ── Print ──
+function printResume() {
+  const paperEl = document.getElementById('resume-paper');
+  // Inline all computed styles on every element so the print window is self-contained
+  const allEls = [paperEl, ...paperEl.querySelectorAll('*')];
+  // Snapshot inline styles we need
+  const snapshots = allEls.map(el => {
+    const cs = window.getComputedStyle(el);
+    return {
+      fontFamily:     cs.fontFamily,
+      fontSize:       cs.fontSize,
+      fontWeight:     cs.fontWeight,
+      fontStyle:      cs.fontStyle,
+      color:          cs.color,
+      textAlign:      cs.textAlign,
+      textTransform:  cs.textTransform,
+      letterSpacing:  cs.letterSpacing,
+      lineHeight:     cs.lineHeight,
+      marginTop:      cs.marginTop,
+      marginBottom:   cs.marginBottom,
+      paddingLeft:    cs.paddingLeft,
+      paddingBottom:  cs.paddingBottom,
+      borderBottom:   cs.borderBottom,
+      display:        cs.display,
+      justifyContent: cs.justifyContent,
+      alignItems:     cs.alignItems,
+      position:       cs.position,
+    };
+  });
+
+  const printStyle = `
+    <style>
+      @page { margin: 0.5in; size: letter; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #fff; font-family: Arial, sans-serif; }
+      #resume-paper { width: 100%; padding: 0; box-shadow: none; }
+      .add-line-bar  { display: none !important; }
+      .sec-del       { display: none !important; }
+      [contenteditable] { border: none !important; outline: none !important; background: transparent !important; }
+
+      .r-name        { font-size: 24pt; font-weight: 800; text-align: center; color: #1e293b; letter-spacing: 1px; }
+      .r-tagline     { font-size: 12pt; text-align: center; color: #475569; margin-top: 2px; }
+      .r-contact     { font-size: 10pt; text-align: center; color: #475569; margin-top: 4px; }
+      .r-divider     { border: none; border-top: 2px solid #334155; margin: 10px 0; }
+
+      .r-section     { margin-top: 12px; }
+      .r-section-header {
+        font-size: 10pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;
+        color: #1e40af; border-bottom: 1.5px solid #bfdbfe; padding-bottom: 3px; margin-bottom: 6px;
+      }
+
+      .r-job-title-line  { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1px; }
+      .r-job-company     { font-size: 11pt; font-weight: 800; color: #1e293b; }
+      .r-job-location    { font-size: 9pt;  color: #64748b; }
+      .r-job-role-line   { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+      .r-job-role        { font-size: 10pt; font-weight: 600; color: #334155; font-style: italic; }
+      .r-job-dates       { font-size: 9pt;  color: #64748b; }
+
+      .r-bullet {
+        font-size: 10pt; color: #1e293b; margin: 2px 0 2px 14px;
+        padding-left: 10px; position: relative; line-height: 1.45;
+      }
+      .r-bullet::before { content: "•"; position: absolute; left: 0; color: #3b82f6; }
+
+      .r-text { font-size: 10pt; color: #334155; margin: 2px 0; line-height: 1.45; }
+    </style>`;
+
+  // Clone the paper so we can strip editing artifacts
+  const clone = paperEl.cloneNode(true);
+  clone.removeAttribute('id');
+  // Re-apply any user-set inline font/size overrides from the live DOM
+  const liveEls  = [paperEl, ...paperEl.querySelectorAll('*')];
+  const cloneEls = [clone,   ...clone.querySelectorAll('*')];
+  liveEls.forEach((live, i) => {
+    const cl = cloneEls[i];
+    if (!cl) return;
+    if (live.style.fontFamily) cl.style.fontFamily = live.style.fontFamily;
+    if (live.style.fontSize)   cl.style.fontSize   = live.style.fontSize;
+  });
+
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Resume – Ashish Gayakwar</title>${printStyle}</head><body>${clone.outerHTML}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 600);
+}
+
+// ── Helpers ──
+function selectAll(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+</script>
+</body>
+</html>

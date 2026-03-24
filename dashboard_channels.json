@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-03-24T19:40:12",
+  "overall": {
+    "name": "Overall (All Channels)",
+    "slug": "overall",
+    "dataDir": "youtube_analytics_export"
+  },
+  "channels": [
+    {
+      "name": "Skin Health Simplified",
+      "slug": "primary",
+      "channelId": "UCFLd5nJc7l1i5igRy05mppg",
+      "dataDir": "youtube_analytics_export_channels/primary"
+    },
+    {
+      "name": "Orthopedic Care",
+      "slug": "secondary",
+      "channelId": "UCP1X4OSwFwxuIiiPSf3PpIA",
+      "dataDir": "youtube_analytics_export_channels/secondary"
+    },
+    {
+      "name": "ENT Health Guide",
+      "slug": "third",
+      "channelId": "UCBHyrN6ZAI0BAz78mihVvlg",
+      "dataDir": "youtube_analytics_export_channels/third"
+    },
+    {
+      "name": "Daily Care Doctor",
+      "slug": "fourth",
+      "channelId": "UCwyGJW8oRFPMqIaR6F-YWhg",
+      "dataDir": "youtube_analytics_export_channels/fourth"
+    },
+    {
+      "name": "Health Insurance Guide India",
+      "slug": "fifth",
+      "channelId": "UC3DRwwMugezKrwnP2uDPZpw",
+      "dataDir": "youtube_analytics_export_channels/fifth"
+    }
+  ]
+}

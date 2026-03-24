@@ -1,0 +1,23 @@
+﻿channel,deviceType,operatingSystem,views,engagedViews,estimatedMinutesWatched,watch_time_hours
+Orthopedic Care,MOBILE,ANDROID,1201,276,126,2.1
+Orthopedic Care,MOBILE,IOS,36,9,3,0.0
+Orthopedic Care,DESKTOP,MACINTOSH,12,9,3,0.0
+Orthopedic Care,DESKTOP,WINDOWS,6,0,0,0.0
+Orthopedic Care,TABLET,ANDROID,5,0,0,0.0
+Orthopedic Care,TV,ANDROID,3,3,0,0.0
+Orthopedic Care,TABLET,IOS,2,0,0,0.0
+Orthopedic Care,DESKTOP,LINUX,1,0,0,0.0
+Orthopedic Care,TV,SMART_TV,1,0,0,0.0
+Orthopedic Care,TV,APPLE_TVOS,1,1,0,0.0
+Orthopedic Care,TV,AMAZON_FIREOS,0,0,0,0.0
+Health Insurance Guide India,MOBILE,ANDROID,2687,1063,754,12.6
+Health Insurance Guide India,MOBILE,IOS,329,161,140,2.3
+Health Insurance Guide India,DESKTOP,WINDOWS,135,93,68,1.1
+Health Insurance Guide India,TABLET,ANDROID,32,11,5,0.1
+Health Insurance Guide India,DESKTOP,MACINTOSH,20,13,4,0.1
+Health Insurance Guide India,TV,ANDROID,20,12,6,0.1
+Health Insurance Guide India,TABLET,IOS,11,6,3,0.0
+Health Insurance Guide India,TV,WEBOS,7,6,3,0.0
+Health Insurance Guide India,TV,SMART_TV,7,7,2,0.0
+Health Insurance Guide India,TV,AMAZON_FIREOS,4,2,1,0.0
+Health Insurance Guide India,MOBILE,KAIOS,1,1,0,0.0

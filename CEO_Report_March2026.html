@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Update — March 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Lexend', sans-serif;
+    background: #f4ede0;
+    color: #1c1c1c;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .btn-bar {
+    text-align: center;
+    padding: 24px 0 0;
+  }
+
+  .pdf-btn {
+    font-family: 'Lexend', sans-serif;
+    background: #1c1c1c;
+    color: #f4ede0;
+    border: none;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+
+  .pdf-btn:hover { background: #333; }
+
+  .page {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 40px 28px 56px;
+  }
+
+  /* Header */
+  .doc-header {
+    border-bottom: 2px solid #1c1c1c;
+    padding-bottom: 14px;
+    margin-bottom: 30px;
+  }
+
+  .doc-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .doc-meta {
+    font-size: 12px;
+    font-weight: 300;
+    color: #666;
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Section heading */
+  h2 {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #888;
+    margin: 28px 0 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #d9cfbe;
+  }
+
+  /* KPI table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin-bottom: 4px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #999;
+    padding: 5px 0;
+    border-bottom: 1px solid #d9cfbe;
+  }
+
+  td {
+    padding: 8px 0;
+    border-bottom: 1px solid #e8dfd0;
+    color: #333;
+    vertical-align: top;
+  }
+
+  td:first-child { width: 48%; }
+
+  td.bold {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1c1c1c;
+  }
+
+  td.light {
+    font-size: 12px;
+    font-weight: 300;
+    color: #888;
+    font-style: italic;
+  }
+
+  /* Channel entry */
+  .item {
+    margin-bottom: 18px;
+  }
+
+  .item-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .item-body {
+    font-size: 13px;
+    font-weight: 300;
+    color: #444;
+    margin-bottom: 5px;
+  }
+
+  .item-target {
+    font-size: 12px;
+    font-weight: 400;
+    color: #888;
+    border-left: 2px solid #c8bda8;
+    padding-left: 10px;
+  }
+
+  /* Timeline */
+  .tl {
+    display: flex;
+    gap: 18px;
+    padding: 7px 0;
+    border-bottom: 1px solid #e8dfd0;
+    align-items: baseline;
+  }
+
+  .tl-date {
+    min-width: 52px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1c1c1c;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .tl-text {
+    font-size: 13px;
+    font-weight: 300;
+    color: #444;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 40px;
+    padding-top: 12px;
+    border-top: 1px solid #c8bda8;
+    font-size: 11px;
+    font-weight: 300;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+
+<div class="btn-bar" id="btnBar">
+  <button class="pdf-btn" onclick="downloadPDF()">↓ Download PDF</button>
+</div>
+
+<div class="page" id="report">
+
+  <div class="doc-header">
+    <div class="doc-title">Weekly Update</div>
+    <div class="doc-meta">CEO Briefing &nbsp;·&nbsp; March 20, 2026 &nbsp;·&nbsp; Confidential</div>
+  </div>
+
+  <!-- SNAPSHOT -->
+  <h2>At a Glance</h2>
+  <table>
+    <tr>
+      <th>Metric</th><th>Current</th><th>Note</th>
+    </tr>
+    <tr>
+      <td>SEO Traffic (Monthly)</td>
+      <td class="bold">~19,000</td>
+      <td class="light">Up from 11 in Sep '25</td>
+    </tr>
+    <tr>
+      <td>YouTube Views / Day</td>
+      <td class="bold">9,500</td>
+      <td class="light">7 channels live</td>
+    </tr>
+    <tr>
+      <td>Daily Calls</td>
+      <td class="bold">10 – 13</td>
+      <td class="light">72 unique leads total</td>
+    </tr>
+    <tr>
+      <td>Cost Per Lead (₹)</td>
+      <td class="bold">890</td>
+      <td class="light">Down from ₹940 two weeks ago</td>
+    </tr>
+    <tr>
+      <td>Paid Enquiries / Day</td>
+      <td class="bold">30 – 35</td>
+      <td class="light">Via partial form submissions</td>
+    </tr>
+  </table>
+
+  <!-- SEO -->
+  <h2>SEO</h2>
+
+  <div class="item">
+    <div class="item-title">Community Pages</div>
+    <div class="item-body">Traffic grew from 11 visits in September 2025 to 16,007 in February 2026. March is trending at 18–19K. Content is driven by OPD recordings — doctors answer patient questions via DocApp (voice to text) and published as Q&amp;A pages.</div>
+    <div class="item-target">Target: 1,000 questionnaires uploaded by March 25 at 80–120 per day.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Hyperlocal Pages</div>
+    <div class="item-body">4,000 location-specific pages are in progress and near deployment.</div>
+    <div class="item-target">Target: All 4,000 pages live by March 24.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Specialty Pages</div>
+    <div class="item-body">201 new hospital specialty pages ready to publish. 280 additional disease pages to be added under existing specialties.</div>
+    <div class="item-target">Hospital pages by Mar 27 &nbsp;·&nbsp; Disease pages Mar 26 – Apr 4.</div>
+  </div>
+
+  <!-- SOCIAL & VIDEO -->
+  <h2>Social &amp; Video</h2>
+
+  <div class="item">
+    <div class="item-title">YouTube — 7 Channels</div>
+    <div class="item-body">1 video per day per channel. Includes Insurance Assistance with Dr. Sandeep. All SOPs in place. Currently at 9,500 views/day, 10–13 calls/day, 72 unique leads (6 OPD, 1 IPD).</div>
+    <div class="item-target">Target: 15,000 views/day and 15 calls/day by March 28. Automated analytics by March 31.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Instagram &amp; Facebook</div>
+    <div class="item-body">Instagram runs a creative series depicting body parts as characters explaining diseases. Facebook extends the Insurance YouTube channel with claim guidance. Both are publishing 1 post per day.</div>
+  </div>
+
+  <!-- PAID -->
+  <h2>Paid Acquisition</h2>
+
+  <div class="item">
+    <div class="item-title">Landing Pages</div>
+    <div class="item-body">Generating 30–35 enquiries per day via partial form submissions. CPL has dropped from ₹940 → ₹908 → ₹890 over the past two weeks through keyword and budget optimisation. New page design is done; development starts tomorrow. Live ad analytics dashboard due March 25. Conversion API sync with Google is under experimentation.</div>
+    <div class="item-target">Target: Reduce CPL by a further 5% by March 31.</div>
+  </div>
+
+  <!-- TIMELINE -->
+  <h2>Deadlines</h2>
+
+  <div class="tl"><div class="tl-date">Mar 24</div><div class="tl-text">4,000 hyperlocal pages go live</div></div>
+  <div class="tl"><div class="tl-date">Mar 25</div><div class="tl-text">1,000 questionnaires uploaded &nbsp;·&nbsp; Ad analytics dashboard live</div></div>
+  <div class="tl"><div class="tl-date">Mar 27</div><div class="tl-text">201 hospital specialty pages published</div></div>
+  <div class="tl"><div class="tl-date">Mar 28</div><div class="tl-text">YouTube: 15,000 views/day and 15 calls/day</div></div>
+  <div class="tl"><div class="tl-date">Mar 31</div><div class="tl-text">CPL reduced 5% more &nbsp;·&nbsp; YouTube analytics automated</div></div>
+  <div class="tl"><div class="tl-date">Apr 4</div><div class="tl-text">280 additional disease pages published</div></div>
+
+  <div class="footer">Prepared for CEO review &nbsp;·&nbsp; March 20, 2026</div>
+
+</div>
+
+<script>
+function downloadPDF() {
+  // Hide the button bar before generating
+  const bar = document.getElementById('btnBar');
+  bar.style.display = 'none';
+
+  const opt = {
+    margin: [14, 14, 14, 14],
+    filename: 'Weekly_Update_March2026.pdf',
+    image: { type: 'jpeg', quality: 0.99 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#f4ede0' },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all', 'css'] }
+  };
+
+  html2pdf()
+    .set(opt)
+    .from(document.getElementById('report'))
+    .save()
+    .then(() => {
+      // Restore button after PDF is saved
+      bar.style.display = '';
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Analytics Signal Deck v3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f4eee4;
+    --bg-accent: #efe3d3;
+    --paper: rgba(255, 252, 246, 0.86);
+    --panel: rgba(255, 255, 255, 0.66);
+    --panel-strong: #fffdf8;
+    --text: #221c18;
+    --muted: #786c64;
+    --line: rgba(46, 32, 20, 0.12);
+    --accent: #ca5133;
+    --accent-soft: rgba(202, 81, 51, 0.12);
+    --teal: #0f7b82;
+    --teal-soft: rgba(15, 123, 130, 0.12);
+    --olive: #6d7b47;
+    --gold: #cc9e3d;
+    --shadow: 0 22px 50px rgba(56, 39, 20, 0.10);
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(circle at top left, rgba(202, 81, 51, 0.14), transparent 30%),
+      radial-gradient(circle at top right, rgba(15, 123, 130, 0.10), transparent 28%),
+      linear-gradient(180deg, var(--bg), var(--bg-accent));
+    font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  }
+
+  .shell {
+    width: min(1440px, calc(100vw - 32px));
+    margin: 18px auto 36px;
+    background: var(--paper);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 34px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .hero {
+    position: relative;
+    padding: 34px 36px 28px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.75), rgba(255,255,255,0.24)),
+      linear-gradient(120deg, rgba(202, 81, 51, 0.08), rgba(15, 123, 130, 0.08));
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px;
+    top: -80px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(202, 81, 51, 0.16), transparent 65%);
+    pointer-events: none;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .hero-top > div:first-child {
+    flex: 1 1 680px;
+    min-width: 0;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(34, 28, 24, 0.06);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  h1 {
+    margin: 14px 0 8px;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: clamp(34px, 5vw, 58px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    max-width: 760px;
+  }
+
+  .hero-channel {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .hero-copy {
+    max-width: 760px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .hero-meta {
+    display: grid;
+    gap: 12px;
+    min-width: 280px;
+    max-width: 360px;
+  }
+
+  .meta-card {
+    background: rgba(255,255,255,0.72);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+
+  .meta-kicker {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .meta-value {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .hero-bar {
+    margin-top: 22px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.75);
+    border: 1px solid rgba(255,255,255,0.55);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .pill strong {
+    color: var(--text);
+  }
+
+  .reload-btn {
+    border: none;
+    border-radius: 999px;
+    background: var(--text);
+    color: #fff8ef;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .reload-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+  }
+
+  .reload-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+    transform: none;
+  }
+
+  .status-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 5px rgba(204, 158, 61, 0.14);
+  }
+
+  .status-ok .status-dot {
+    background: var(--teal);
+    box-shadow: 0 0 0 5px rgba(15, 123, 130, 0.16);
+  }
+
+  .status-error .status-dot {
+    background: #c0392b;
+    box-shadow: 0 0 0 5px rgba(192, 57, 43, 0.16);
+  }
+
+  .main {
+    padding: 28px 28px 34px;
+  }
+
+  .tab-shell {
+    display: grid;
+    gap: 18px;
+  }
+
+  .tab-strip {
+    position: sticky;
+    top: 10px;
+    z-index: 5;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px;
+    border-radius: 20px;
+    background: rgba(255, 252, 246, 0.84);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+
+  .tab-btn {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(34, 28, 24, 0.05);
+    color: var(--muted);
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  }
+
+  .tab-btn:hover {
+    transform: translateY(-1px);
+    color: var(--text);
+  }
+
+  .tab-btn.is-active {
+    background: var(--text);
+    color: #fff8ef;
+    border-color: rgba(34, 28, 24, 0.18);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.is-active {
+    display: block;
+    animation: section-in 0.32s ease both;
+  }
+
+  .tab-panel > .section:first-child {
+    margin-top: 0;
+  }
+
+  .section {
+    margin-top: 22px;
+    animation: section-in 0.45s ease both;
+  }
+
+  @keyframes section-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: clamp(24px, 2vw, 34px);
+    letter-spacing: -0.03em;
+  }
+
+  .section-note {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 520px;
+    line-height: 1.6;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+  }
+
+  .metric-card {
+    grid-column: span 3;
+    background: var(--panel-strong);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 18px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .metric-card.accent {
+    background:
+      linear-gradient(180deg, rgba(202, 81, 51, 0.10), rgba(255,255,255,0.92));
+  }
+
+  .metric-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .metric-value {
+    margin-top: 14px;
+    font-size: clamp(28px, 3vw, 42px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .metric-sub {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .metric-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    width: fit-content;
+  }
+
+  .trend-up { background: rgba(15, 123, 130, 0.10); color: var(--teal); }
+  .trend-down { background: rgba(202, 81, 51, 0.10); color: var(--accent); }
+  .trend-flat { background: rgba(34, 28, 24, 0.06); color: var(--muted); }
+
+  .grid-two {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+  }
+
+  .grid-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--panel-strong);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 18px 18px 16px;
+  }
+
+  .panel h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .panel-kicker {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .panel canvas {
+    width: 100%;
+    max-height: 330px;
+  }
+
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+  }
+
+  .video-card {
+    grid-column: span 6;
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,248,239,0.95));
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 18px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .video-head {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .video-rank {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  .video-title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .video-id {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: "SF Mono", "IBM Plex Mono", Consolas, monospace;
+  }
+
+  .video-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .video-stat {
+    background: rgba(34, 28, 24, 0.03);
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .video-stat-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+
+  .video-stat-value {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .table-wrap {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.72);
+  }
+
+  table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    background: rgba(34, 28, 24, 0.04);
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    font-weight: 700;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tbody tr:hover td {
+    background: rgba(202, 81, 51, 0.04);
+  }
+
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .insight-card {
+    padding: 18px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--panel-strong);
+    min-height: 180px;
+  }
+
+  .insight-tag {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    font-weight: 800;
+  }
+
+  .tag-accent { background: var(--accent-soft); color: var(--accent); }
+  .tag-teal { background: var(--teal-soft); color: var(--teal); }
+  .tag-olive { background: rgba(109, 123, 71, 0.12); color: var(--olive); }
+
+  .insight-card h4 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .insight-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  .footnote {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(34, 28, 24, 0.04);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .empty {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 14px 0;
+  }
+
+  .table-title {
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  .table-sub {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: "SF Mono", "IBM Plex Mono", Consolas, monospace;
+  }
+
+  .cell-stack {
+    display: grid;
+    gap: 2px;
+    min-width: 86px;
+  }
+
+  .cell-main {
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .cell-sub {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  @media (max-width: 980px) {
+    .hero-top {
+      flex-direction: column;
+    }
+
+    .hero-meta {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .metric-card { grid-column: span 6; }
+    .grid-two, .grid-split, .detail-grid, .insight-grid { grid-template-columns: 1fr; }
+    .video-card { grid-column: span 12; }
+  }
+
+  @media (max-width: 720px) {
+    .shell { width: min(100vw - 12px, 100%); margin: 6px auto 18px; border-radius: 20px; }
+    .hero { padding: 24px 18px 20px; }
+    h1 { font-size: clamp(32px, 11vw, 42px); line-height: 0.98; }
+    .hero-channel, .hero-copy { font-size: 14px; }
+    .main { padding: 18px 14px 22px; }
+    .hero-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    .reload-btn,
+    .status-line {
+      width: 100%;
+      justify-content: center;
+      grid-column: 1 / -1;
+    }
+    .pill {
+      justify-content: center;
+      min-height: 44px;
+    }
+    .tab-strip {
+      top: 6px;
+      padding: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .section-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .metric-card { grid-column: span 12; min-height: 0; }
+    .panel { padding: 16px 14px 14px; border-radius: 20px; }
+    .video-head { flex-direction: column; gap: 10px; }
+    .video-rank { min-width: 40px; width: 40px; height: 40px; }
+    .video-title { font-size: 15px; }
+    .video-stats { grid-template-columns: repeat(2, 1fr); }
+    .video-stat { padding: 10px; }
+    th, td {
+      padding: 10px 11px;
+      white-space: nowrap;
+    }
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #fffaf3;
+    }
+    th:first-child { z-index: 2; }
+    tbody tr:hover td:first-child { background: #f8efe4; }
+    .table-title {
+      min-width: 180px;
+      white-space: normal;
+    }
+    .table-sub { white-space: nowrap; }
+    .cell-stack { min-width: 72px; }
+    .footnote { font-size: 12px; }
+  }
+
+  @media (max-width: 520px) {
+    .hero-meta { grid-template-columns: 1fr; }
+    .hero-bar { grid-template-columns: 1fr; }
+    .video-stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Local Analytics Signal Deck</div>
+          <h1>YouTube Performance</h1>
+          <div class="hero-channel">Health Insurance Guide India</div>
+          <p class="hero-copy">
+            This dashboard embeds a full exported analytics snapshot generated from <code>youtube_analytics_exporter.py</code> and turns
+            them into a cleaner signal board: momentum, winners, source quality, retention, and what changed across the window.
+          </p>
+        </div>
+
+        <div class="hero-meta">
+          <div class="meta-card">
+            <div class="meta-kicker">Export Window</div>
+            <div class="meta-value" id="windowLabel">Loading…</div>
+          </div>
+          <div class="meta-card">
+            <div class="meta-kicker">Dashboard Status</div>
+            <div class="meta-value" id="statusValue">Waiting for files</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-bar">
+        <button class="reload-btn" id="reloadBtn">Reload Snapshot</button>
+        <div class="pill"><strong id="daysLabel">0</strong> active days</div>
+        <div class="pill"><strong id="videoLabel">0</strong> videos tracked</div>
+        <div class="pill"><strong id="sourceLabel">0</strong> traffic sources</div>
+        <div class="status-line" id="statusLine">
+          <span class="status-dot"></span>
+          <span id="statusText">Loading analytics data…</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="tab-shell">
+        <nav class="tab-strip" role="tablist" aria-label="Dashboard sections">
+          <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" data-tab-btn="overview">Overview</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-videos" data-tab-btn="videos">Videos</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-discovery" data-tab-btn="discovery">Discovery</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-audience" data-tab-btn="audience">Audience</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-retention" data-tab-btn="retention">Retention</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-insights" data-tab-btn="insights">Insights</button>
+        </nav>
+
+        <div class="tab-panel is-active" id="tab-overview" role="tabpanel" data-tab-panel="overview">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Pulse</h2>
+                <div class="section-note">A compact read on the whole export window: scale, engagement quality, subscriber conversion, and pace change versus the first half of the window.</div>
+              </div>
+            </div>
+            <div class="metrics-grid" id="metricsGrid"></div>
+          </section>
+
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Daily Motion</h2>
+                <div class="section-note">Volume trend, attention depth, and subscriber swing across the export range.</div>
+              </div>
+            </div>
+            <div class="grid-two">
+              <div class="panel">
+                <div class="panel-kicker">Views + Engaged Views</div>
+                <h3>Momentum curve</h3>
+                <canvas id="viewsTrendChart"></canvas>
+              </div>
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-kicker">Watch Time + Net Subs</div>
+                  <h3>Depth of attention</h3>
+                  <canvas id="watchTrendChart"></canvas>
+                </div>
+                <div class="panel">
+                  <div class="panel-kicker">Day Pattern</div>
+                  <h3>Which weekdays carry the window</h3>
+                  <canvas id="weekdayChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-videos" role="tabpanel" data-tab-panel="videos">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Video Leaders</h2>
+                <div class="section-note">Top-performing videos with per-video engagement context and their day-by-day launch footprints.</div>
+              </div>
+            </div>
+            <div class="video-grid" id="videoGrid"></div>
+            <div class="grid-split" style="margin-top:16px">
+              <div class="panel">
+                <div class="panel-kicker">Per-video views</div>
+                <h3>Leaderboard by scale</h3>
+                <canvas id="videoViewsChart"></canvas>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">First active days</div>
+                <h3>Launch velocity</h3>
+                <canvas id="velocityChart"></canvas>
+              </div>
+            </div>
+            <div class="panel" style="margin-top:16px">
+              <div class="panel-kicker">Video x source</div>
+              <h3>Where each winner got discovered</h3>
+              <div class="table-wrap" id="videoTrafficTable"></div>
+            </div>
+            <div class="panel" style="margin-top:16px">
+              <div class="panel-kicker">Day-by-day video ladder</div>
+              <h3>Video performance by D1, D2, D3 onwards</h3>
+              <div class="table-wrap" id="videoDayMatrix"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-discovery" role="tabpanel" data-tab-panel="discovery">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Discovery Mix</h2>
+                <div class="section-note">Source quality matters more than source volume. This section separates feed-heavy reach from search, subscriber, and external intent.</div>
+              </div>
+            </div>
+            <div class="grid-two">
+              <div class="panel">
+                <div class="panel-kicker">Traffic source share</div>
+                <h3>What fed the window</h3>
+                <canvas id="trafficMixChart"></canvas>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">Source cadence by day</div>
+                <h3>How source mix moved over time</h3>
+                <canvas id="trafficDayChart"></canvas>
+              </div>
+            </div>
+            <div class="detail-grid" style="margin-top:16px">
+              <div class="panel">
+                <div class="panel-kicker">Search detail</div>
+                <h3>Top search terms</h3>
+                <div class="table-wrap" id="searchTable"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">External detail</div>
+                <h3>Referrers that actually sent viewers</h3>
+                <div class="table-wrap" id="externalTable"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">Browse detail</div>
+                <h3>Suggested / browse surfaces</h3>
+                <div class="table-wrap" id="browseTable"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-audience" role="tabpanel" data-tab-panel="audience">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Audience & Surfaces</h2>
+                <div class="section-note">Window-level composition across devices, subscriber status, playback context, product surface, and sharing behavior.</div>
+              </div>
+            </div>
+            <div class="grid-two">
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-kicker">Device + subscriber mix</div>
+                  <h3>Who is watching and from what context</h3>
+                  <canvas id="audienceMixChart"></canvas>
+                </div>
+                <div class="panel">
+                  <div class="panel-kicker">Playback / product / sharing</div>
+                  <h3>Where the videos are consumed</h3>
+                  <div class="table-wrap" id="surfaceTable"></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">Operating systems</div>
+                <h3>Device stack</h3>
+                <canvas id="deviceOsChart"></canvas>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-retention" role="tabpanel" data-tab-panel="retention">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Retention</h2>
+                <div class="section-note">Retention curves and relative retention let you separate curiosity clicks from actual staying power.</div>
+              </div>
+            </div>
+            <div class="grid-split">
+              <div class="panel">
+                <div class="panel-kicker">Audience watch ratio</div>
+                <h3>How long viewers stay with each top video</h3>
+                <canvas id="retentionChart"></canvas>
+              </div>
+              <div class="panel">
+                <div class="panel-kicker">Relative retention</div>
+                <h3>Against the platform baseline</h3>
+                <canvas id="relativeRetentionChart"></canvas>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-insights" role="tabpanel" data-tab-panel="insights">
+          <section class="section">
+            <div class="section-head">
+              <div>
+                <h2>Editorial Readout</h2>
+                <div class="section-note">A compact set of automatically generated takeaways from the current export window.</div>
+              </div>
+            </div>
+            <div class="insight-grid" id="insightGrid"></div>
+          </section>
+        </div>
+
+        <div class="footnote" id="footnote">
+          This v3 file embeds a full local snapshot generated on <strong>2026-03-20 19:12:19</strong>. It does not fetch CSV files at runtime. Rebuild this file after rerunning the exporter if you want fresh data.
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+const SNAPSHOT_INFO = {
+  generatedAt: "2026-03-20 19:12:19",
+  source: 'embedded-local-snapshot'
+};
+const EMBEDDED_DATA = {"overview":[{"views":1564,"engagedViews":593,"estimatedMinutesWatched":342,"averageViewDuration":32,"likes":79,"comments":4,"shares":13,"subscribersGained":46,"subscribersLost":2,"watch_time_hours":5.7,"avg_view_duration":"0:32"}],"content":[{"title":"TOTAL","video_id":"","engaged_views":554,"views":1357,"view_share_pct":100.0,"watch_time_hours":5.6,"subscribers_gained":31,"avg_view_duration":""},{"title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","video_id":"M2qHalUu5q0","engaged_views":165,"views":450,"view_share_pct":33.2,"watch_time_hours":1.5,"subscribers_gained":6,"avg_view_duration":"0:30"},{"title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","video_id":"Rotz1Tmuteg","engaged_views":188,"views":409,"view_share_pct":30.1,"watch_time_hours":1.8,"subscribers_gained":8,"avg_view_duration":"0:32"},{"title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","video_id":"uVwn24OQQ0M","engaged_views":112,"views":333,"view_share_pct":24.5,"watch_time_hours":1.0,"subscribers_gained":13,"avg_view_duration":"0:28"},{"title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","video_id":"UfemcKcRUZ0","engaged_views":89,"views":165,"view_share_pct":12.2,"watch_time_hours":1.3,"subscribers_gained":4,"avg_view_duration":"0:50"}],"watchByDay":[{"day":"2026-03-12","views":352,"engagedViews":116,"estimatedMinutesWatched":69,"averageViewDuration":33,"watch_time_hours":1.2,"avg_view_duration":"0:33"},{"day":"2026-03-13","views":344,"engagedViews":131,"estimatedMinutesWatched":72,"averageViewDuration":31,"watch_time_hours":1.2,"avg_view_duration":"0:31"},{"day":"2026-03-14","views":529,"engagedViews":143,"estimatedMinutesWatched":72,"averageViewDuration":27,"watch_time_hours":1.2,"avg_view_duration":"0:27"},{"day":"2026-03-15","views":108,"engagedViews":72,"estimatedMinutesWatched":34,"averageViewDuration":28,"watch_time_hours":0.6,"avg_view_duration":"0:28"},{"day":"2026-03-16","views":36,"engagedViews":24,"estimatedMinutesWatched":11,"averageViewDuration":26,"watch_time_hours":0.2,"avg_view_duration":"0:26"},{"day":"2026-03-17","views":195,"engagedViews":107,"estimatedMinutesWatched":82,"averageViewDuration":45,"watch_time_hours":1.4,"avg_view_duration":"0:45"}],"subsByDay":[{"day":"2026-03-12","subscribersGained":12,"subscribersLost":0},{"day":"2026-03-13","subscribersGained":11,"subscribersLost":1},{"day":"2026-03-14","subscribersGained":6,"subscribersLost":0},{"day":"2026-03-15","subscribersGained":8,"subscribersLost":0},{"day":"2026-03-16","subscribersGained":2,"subscribersLost":0},{"day":"2026-03-17","subscribersGained":7,"subscribersLost":1}],"trafficByDay":[{"day":"2026-03-12","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-12","insightTrafficSourceType":"SUBSCRIBER","views":1,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-12","insightTrafficSourceType":"YT_CHANNEL","views":10,"engagedViews":6,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"day":"2026-03-12","insightTrafficSourceType":"YT_SEARCH","views":25,"engagedViews":11,"estimatedMinutesWatched":4,"watch_time_hours":0.1},{"day":"2026-03-12","insightTrafficSourceType":"YT_OTHER_PAGE","views":2,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-12","insightTrafficSourceType":"EXT_URL","views":42,"engagedViews":31,"estimatedMinutesWatched":15,"watch_time_hours":0.2},{"day":"2026-03-12","insightTrafficSourceType":"SHORTS","views":272,"engagedViews":66,"estimatedMinutesWatched":47,"watch_time_hours":0.8},{"day":"2026-03-13","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-13","insightTrafficSourceType":"SUBSCRIBER","views":2,"engagedViews":1,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"day":"2026-03-13","insightTrafficSourceType":"YT_CHANNEL","views":33,"engagedViews":18,"estimatedMinutesWatched":8,"watch_time_hours":0.1},{"day":"2026-03-13","insightTrafficSourceType":"YT_SEARCH","views":23,"engagedViews":9,"estimatedMinutesWatched":5,"watch_time_hours":0.1},{"day":"2026-03-13","insightTrafficSourceType":"YT_OTHER_PAGE","views":1,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-13","insightTrafficSourceType":"EXT_URL","views":75,"engagedViews":56,"estimatedMinutesWatched":37,"watch_time_hours":0.6},{"day":"2026-03-13","insightTrafficSourceType":"SHORTS","views":213,"engagedViews":51,"estimatedMinutesWatched":21,"watch_time_hours":0.4},{"day":"2026-03-14","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-14","insightTrafficSourceType":"SUBSCRIBER","views":10,"engagedViews":9,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"day":"2026-03-14","insightTrafficSourceType":"YT_CHANNEL","views":13,"engagedViews":8,"estimatedMinutesWatched":5,"watch_time_hours":0.1},{"day":"2026-03-14","insightTrafficSourceType":"YT_SEARCH","views":29,"engagedViews":15,"estimatedMinutesWatched":9,"watch_time_hours":0.2},{"day":"2026-03-14","insightTrafficSourceType":"YT_OTHER_PAGE","views":1,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-14","insightTrafficSourceType":"EXT_URL","views":48,"engagedViews":29,"estimatedMinutesWatched":21,"watch_time_hours":0.4},{"day":"2026-03-14","insightTrafficSourceType":"NOTIFICATION","views":1,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-14","insightTrafficSourceType":"SHORTS","views":427,"engagedViews":81,"estimatedMinutesWatched":32,"watch_time_hours":0.5},{"day":"2026-03-15","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-15","insightTrafficSourceType":"SUBSCRIBER","views":5,"engagedViews":5,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"day":"2026-03-15","insightTrafficSourceType":"YT_CHANNEL","views":15,"engagedViews":10,"estimatedMinutesWatched":5,"watch_time_hours":0.1},{"day":"2026-03-15","insightTrafficSourceType":"YT_SEARCH","views":36,"engagedViews":25,"estimatedMinutesWatched":17,"watch_time_hours":0.3},{"day":"2026-03-15","insightTrafficSourceType":"YT_OTHER_PAGE","views":1,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-15","insightTrafficSourceType":"EXT_URL","views":21,"engagedViews":16,"estimatedMinutesWatched":5,"watch_time_hours":0.1},{"day":"2026-03-15","insightTrafficSourceType":"SHORTS","views":30,"engagedViews":16,"estimatedMinutesWatched":6,"watch_time_hours":0.1},{"day":"2026-03-16","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-16","insightTrafficSourceType":"SUBSCRIBER","views":1,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-16","insightTrafficSourceType":"YT_CHANNEL","views":2,"engagedViews":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-16","insightTrafficSourceType":"YT_SEARCH","views":23,"engagedViews":14,"estimatedMinutesWatched":8,"watch_time_hours":0.1},{"day":"2026-03-16","insightTrafficSourceType":"YT_OTHER_PAGE","views":2,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-16","insightTrafficSourceType":"EXT_URL","views":2,"engagedViews":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-16","insightTrafficSourceType":"SHORTS","views":6,"engagedViews":4,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"day":"2026-03-17","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-17","insightTrafficSourceType":"SUBSCRIBER","views":4,"engagedViews":4,"estimatedMinutesWatched":3,"watch_time_hours":0.0},{"day":"2026-03-17","insightTrafficSourceType":"YT_CHANNEL","views":23,"engagedViews":12,"estimatedMinutesWatched":5,"watch_time_hours":0.1},{"day":"2026-03-17","insightTrafficSourceType":"YT_SEARCH","views":9,"engagedViews":5,"estimatedMinutesWatched":3,"watch_time_hours":0.0},{"day":"2026-03-17","insightTrafficSourceType":"YT_OTHER_PAGE","views":2,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"day":"2026-03-17","insightTrafficSourceType":"EXT_URL","views":63,"engagedViews":41,"estimatedMinutesWatched":42,"watch_time_hours":0.7},{"day":"2026-03-17","insightTrafficSourceType":"SHORTS","views":94,"engagedViews":44,"estimatedMinutesWatched":28,"watch_time_hours":0.5}],"trafficSource":[{"insightTrafficSourceType":"SHORTS","engagedViews":262,"views":1042,"estimatedMinutesWatched":136,"watch_time_hours":2.3},{"insightTrafficSourceType":"EXT_URL","engagedViews":175,"views":251,"estimatedMinutesWatched":122,"watch_time_hours":2.0},{"insightTrafficSourceType":"YT_SEARCH","engagedViews":79,"views":145,"estimatedMinutesWatched":49,"watch_time_hours":0.8},{"insightTrafficSourceType":"YT_CHANNEL","engagedViews":56,"views":96,"estimatedMinutesWatched":27,"watch_time_hours":0.4},{"insightTrafficSourceType":"SUBSCRIBER","engagedViews":21,"views":23,"estimatedMinutesWatched":8,"watch_time_hours":0.1},{"insightTrafficSourceType":"YT_OTHER_PAGE","engagedViews":3,"views":9,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceType":"NOTIFICATION","engagedViews":1,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceType":"NO_LINK_OTHER","engagedViews":0,"views":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"country":[{"country":"IN","views":1503,"estimatedMinutesWatched":325,"averageViewDuration":33,"subscribersGained":0,"watch_time_hours":5.4,"avg_view_duration":"0:33"}],"device":[{"deviceType":"MOBILE","engagedViews":520,"views":1441,"estimatedMinutesWatched":292,"watch_time_hours":4.9},{"deviceType":"DESKTOP","engagedViews":67,"views":96,"estimatedMinutesWatched":48,"watch_time_hours":0.8},{"deviceType":"TABLET","engagedViews":4,"views":20,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"deviceType":"TV","engagedViews":5,"views":9,"estimatedMinutesWatched":2,"watch_time_hours":0.0}],"deviceOs":[{"deviceType":"MOBILE","operatingSystem":"ANDROID","views":1284,"engagedViews":444,"estimatedMinutesWatched":245,"watch_time_hours":4.1},{"deviceType":"MOBILE","operatingSystem":"IOS","views":157,"engagedViews":76,"estimatedMinutesWatched":46,"watch_time_hours":0.8},{"deviceType":"DESKTOP","operatingSystem":"WINDOWS","views":83,"engagedViews":59,"estimatedMinutesWatched":45,"watch_time_hours":0.8},{"deviceType":"TABLET","operatingSystem":"ANDROID","views":18,"engagedViews":4,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"deviceType":"DESKTOP","operatingSystem":"MACINTOSH","views":13,"engagedViews":8,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"deviceType":"TV","operatingSystem":"ANDROID","views":3,"engagedViews":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"deviceType":"TV","operatingSystem":"WEBOS","views":3,"engagedViews":2,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"deviceType":"TV","operatingSystem":"SMART_TV","views":2,"engagedViews":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"deviceType":"TABLET","operatingSystem":"IOS","views":2,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"deviceType":"TV","operatingSystem":"AMAZON_FIREOS","views":1,"engagedViews":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"os":[{"operatingSystem":"ANDROID","engagedViews":449,"views":1305,"estimatedMinutesWatched":246,"watch_time_hours":4.1},{"operatingSystem":"IOS","engagedViews":76,"views":159,"estimatedMinutesWatched":47,"watch_time_hours":0.8},{"operatingSystem":"WINDOWS","engagedViews":59,"views":83,"estimatedMinutesWatched":45,"watch_time_hours":0.8},{"operatingSystem":"MACINTOSH","engagedViews":8,"views":13,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"operatingSystem":"WEBOS","engagedViews":2,"views":3,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"operatingSystem":"SMART_TV","engagedViews":2,"views":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"operatingSystem":"AMAZON_FIREOS","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"subStatus":[{"subscribedStatus":"SUBSCRIBED","engagedViews":69,"views":108,"estimatedMinutesWatched":36,"averageViewDuration":31,"watch_time_hours":0.6,"avg_view_duration":"0:31"},{"subscribedStatus":"UNSUBSCRIBED","engagedViews":528,"views":1459,"estimatedMinutesWatched":308,"averageViewDuration":33,"watch_time_hours":5.1,"avg_view_duration":"0:33"}],"engagement":[{"video":"M2qHalUu5q0","views":450,"engagedViews":165,"likes":24,"comments":1,"shares":1,"estimatedMinutesWatched":90,"averageViewDuration":30,"watch_time_hours":1.5,"avg_view_duration":"0:30"},{"video":"Rotz1Tmuteg","views":409,"engagedViews":188,"likes":19,"comments":1,"shares":3,"estimatedMinutesWatched":105,"averageViewDuration":32,"watch_time_hours":1.8,"avg_view_duration":"0:32"},{"video":"uVwn24OQQ0M","views":333,"engagedViews":112,"likes":18,"comments":2,"shares":3,"estimatedMinutesWatched":57,"averageViewDuration":28,"watch_time_hours":1.0,"avg_view_duration":"0:28"},{"video":"UfemcKcRUZ0","views":165,"engagedViews":89,"likes":15,"comments":0,"shares":6,"estimatedMinutesWatched":76,"averageViewDuration":50,"watch_time_hours":1.3,"avg_view_duration":"0:50"}],"retention":[{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.01,"audienceWatchRatio":1.2848,"relativeRetentionPerformance":0.616},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.02,"audienceWatchRatio":1.2788,"relativeRetentionPerformance":0.5723},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.03,"audienceWatchRatio":1.2424,"relativeRetentionPerformance":0.5324},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.04,"audienceWatchRatio":1.2485,"relativeRetentionPerformance":0.5032},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.05,"audienceWatchRatio":1.2,"relativeRetentionPerformance":0.4852},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.06,"audienceWatchRatio":1.1879,"relativeRetentionPerformance":0.4752},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.07,"audienceWatchRatio":1.1758,"relativeRetentionPerformance":0.4694},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.08,"audienceWatchRatio":1.1636,"relativeRetentionPerformance":0.4656},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.09,"audienceWatchRatio":1.1212,"relativeRetentionPerformance":0.4631},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.1,"audienceWatchRatio":1.0727,"relativeRetentionPerformance":0.4616},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.11,"audienceWatchRatio":1.0,"relativeRetentionPerformance":0.4609},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.12,"audienceWatchRatio":0.9455,"relativeRetentionPerformance":0.461},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.13,"audienceWatchRatio":0.9152,"relativeRetentionPerformance":0.4618},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.14,"audienceWatchRatio":0.903,"relativeRetentionPerformance":0.4628},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.15,"audienceWatchRatio":0.8788,"relativeRetentionPerformance":0.4642},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.16,"audienceWatchRatio":0.8545,"relativeRetentionPerformance":0.4659},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.17,"audienceWatchRatio":0.8242,"relativeRetentionPerformance":0.4678},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.18,"audienceWatchRatio":0.8061,"relativeRetentionPerformance":0.4697},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.19,"audienceWatchRatio":0.8,"relativeRetentionPerformance":0.4718},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.2,"audienceWatchRatio":0.7939,"relativeRetentionPerformance":0.4738},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.21,"audienceWatchRatio":0.7818,"relativeRetentionPerformance":0.476},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.22,"audienceWatchRatio":0.7515,"relativeRetentionPerformance":0.4778},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.23,"audienceWatchRatio":0.7515,"relativeRetentionPerformance":0.4796},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.24,"audienceWatchRatio":0.7394,"relativeRetentionPerformance":0.4812},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.25,"audienceWatchRatio":0.7212,"relativeRetentionPerformance":0.4826},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.26,"audienceWatchRatio":0.6909,"relativeRetentionPerformance":0.4839},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.27,"audienceWatchRatio":0.6848,"relativeRetentionPerformance":0.485},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.28,"audienceWatchRatio":0.6667,"relativeRetentionPerformance":0.4861},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.29,"audienceWatchRatio":0.6606,"relativeRetentionPerformance":0.4872},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.3,"audienceWatchRatio":0.6303,"relativeRetentionPerformance":0.4883},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.31,"audienceWatchRatio":0.6242,"relativeRetentionPerformance":0.4896},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.32,"audienceWatchRatio":0.6121,"relativeRetentionPerformance":0.491},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.33,"audienceWatchRatio":0.6061,"relativeRetentionPerformance":0.4928},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.34,"audienceWatchRatio":0.6,"relativeRetentionPerformance":0.4948},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.35,"audienceWatchRatio":0.5939,"relativeRetentionPerformance":0.497},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.36,"audienceWatchRatio":0.5697,"relativeRetentionPerformance":0.4992},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.37,"audienceWatchRatio":0.5636,"relativeRetentionPerformance":0.5016},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.38,"audienceWatchRatio":0.5576,"relativeRetentionPerformance":0.504},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.39,"audienceWatchRatio":0.5576,"relativeRetentionPerformance":0.5062},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.4,"audienceWatchRatio":0.5515,"relativeRetentionPerformance":0.5084},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.41,"audienceWatchRatio":0.5455,"relativeRetentionPerformance":0.5106},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.42,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5127},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.43,"audienceWatchRatio":0.5333,"relativeRetentionPerformance":0.5147},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.44,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5165},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.45,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5184},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.46,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5202},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.47,"audienceWatchRatio":0.5333,"relativeRetentionPerformance":0.5218},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.48,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5234},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.49,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5246},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.5,"audienceWatchRatio":0.5394,"relativeRetentionPerformance":0.5257},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.51,"audienceWatchRatio":0.5333,"relativeRetentionPerformance":0.5264},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.52,"audienceWatchRatio":0.5091,"relativeRetentionPerformance":0.5269},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.53,"audienceWatchRatio":0.5091,"relativeRetentionPerformance":0.5273},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.54,"audienceWatchRatio":0.5091,"relativeRetentionPerformance":0.5276},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.55,"audienceWatchRatio":0.497,"relativeRetentionPerformance":0.5281},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.56,"audienceWatchRatio":0.4909,"relativeRetentionPerformance":0.5287},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.57,"audienceWatchRatio":0.4848,"relativeRetentionPerformance":0.5296},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.58,"audienceWatchRatio":0.4848,"relativeRetentionPerformance":0.5306},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.59,"audienceWatchRatio":0.4848,"relativeRetentionPerformance":0.5322},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.6,"audienceWatchRatio":0.4606,"relativeRetentionPerformance":0.534},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.61,"audienceWatchRatio":0.4485,"relativeRetentionPerformance":0.5362},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.62,"audienceWatchRatio":0.4424,"relativeRetentionPerformance":0.5389},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.63,"audienceWatchRatio":0.4364,"relativeRetentionPerformance":0.542},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.64,"audienceWatchRatio":0.4303,"relativeRetentionPerformance":0.5455},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.65,"audienceWatchRatio":0.4242,"relativeRetentionPerformance":0.5496},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.66,"audienceWatchRatio":0.4182,"relativeRetentionPerformance":0.5544},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.67,"audienceWatchRatio":0.4182,"relativeRetentionPerformance":0.5596},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.68,"audienceWatchRatio":0.4061,"relativeRetentionPerformance":0.5656},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.69,"audienceWatchRatio":0.3939,"relativeRetentionPerformance":0.5721},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.7,"audienceWatchRatio":0.3879,"relativeRetentionPerformance":0.5794},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.71,"audienceWatchRatio":0.3818,"relativeRetentionPerformance":0.5874},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.72,"audienceWatchRatio":0.3818,"relativeRetentionPerformance":0.5962},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.73,"audienceWatchRatio":0.3939,"relativeRetentionPerformance":0.606},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.74,"audienceWatchRatio":0.4,"relativeRetentionPerformance":0.617},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.75,"audienceWatchRatio":0.4,"relativeRetentionPerformance":0.6292},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.76,"audienceWatchRatio":0.4,"relativeRetentionPerformance":0.6425},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.77,"audienceWatchRatio":0.3939,"relativeRetentionPerformance":0.6571},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.78,"audienceWatchRatio":0.3879,"relativeRetentionPerformance":0.6728},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.79,"audienceWatchRatio":0.3879,"relativeRetentionPerformance":0.6891},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.8,"audienceWatchRatio":0.3818,"relativeRetentionPerformance":0.7056},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.81,"audienceWatchRatio":0.3818,"relativeRetentionPerformance":0.7214},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.82,"audienceWatchRatio":0.3758,"relativeRetentionPerformance":0.7358},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.83,"audienceWatchRatio":0.3636,"relativeRetentionPerformance":0.7486},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.84,"audienceWatchRatio":0.3576,"relativeRetentionPerformance":0.7598},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.85,"audienceWatchRatio":0.3515,"relativeRetentionPerformance":0.7694},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.86,"audienceWatchRatio":0.3394,"relativeRetentionPerformance":0.778},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.87,"audienceWatchRatio":0.3394,"relativeRetentionPerformance":0.7856},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.88,"audienceWatchRatio":0.3273,"relativeRetentionPerformance":0.7925},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.89,"audienceWatchRatio":0.3212,"relativeRetentionPerformance":0.7987},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.9,"audienceWatchRatio":0.3212,"relativeRetentionPerformance":0.8042},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.91,"audienceWatchRatio":0.3152,"relativeRetentionPerformance":0.8092},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.92,"audienceWatchRatio":0.3152,"relativeRetentionPerformance":0.8137},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.93,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.8176},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.94,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.821},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.95,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.824},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.96,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.8266},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.97,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.8289},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.98,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.8308},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":0.99,"audienceWatchRatio":0.303,"relativeRetentionPerformance":0.8322},{"video_id":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","elapsedVideoTimeRatio":1.0,"audienceWatchRatio":0.303,"relativeRetentionPerformance":0.8331},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.01,"audienceWatchRatio":1.2287,"relativeRetentionPerformance":0.5908},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.02,"audienceWatchRatio":1.2234,"relativeRetentionPerformance":0.5468},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.03,"audienceWatchRatio":1.1862,"relativeRetentionPerformance":0.5035},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.04,"audienceWatchRatio":1.1755,"relativeRetentionPerformance":0.4666},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.05,"audienceWatchRatio":1.1436,"relativeRetentionPerformance":0.4372},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.06,"audienceWatchRatio":1.1223,"relativeRetentionPerformance":0.4131},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.07,"audienceWatchRatio":1.0745,"relativeRetentionPerformance":0.3921},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.08,"audienceWatchRatio":1.0691,"relativeRetentionPerformance":0.3737},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.09,"audienceWatchRatio":1.016,"relativeRetentionPerformance":0.358},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.1,"audienceWatchRatio":0.9309,"relativeRetentionPerformance":0.3458},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.11,"audienceWatchRatio":0.9043,"relativeRetentionPerformance":0.3369},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.12,"audienceWatchRatio":0.8777,"relativeRetentionPerformance":0.3315},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.13,"audienceWatchRatio":0.8511,"relativeRetentionPerformance":0.3288},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.14,"audienceWatchRatio":0.8191,"relativeRetentionPerformance":0.3282},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.15,"audienceWatchRatio":0.8032,"relativeRetentionPerformance":0.329},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.16,"audienceWatchRatio":0.7819,"relativeRetentionPerformance":0.3305},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.17,"audienceWatchRatio":0.7606,"relativeRetentionPerformance":0.3322},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.18,"audienceWatchRatio":0.7553,"relativeRetentionPerformance":0.3338},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.19,"audienceWatchRatio":0.7394,"relativeRetentionPerformance":0.3351},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.2,"audienceWatchRatio":0.7234,"relativeRetentionPerformance":0.3364},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.21,"audienceWatchRatio":0.7128,"relativeRetentionPerformance":0.3378},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.22,"audienceWatchRatio":0.6968,"relativeRetentionPerformance":0.3396},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.23,"audienceWatchRatio":0.6968,"relativeRetentionPerformance":0.3422},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.24,"audienceWatchRatio":0.6862,"relativeRetentionPerformance":0.3454},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.25,"audienceWatchRatio":0.6702,"relativeRetentionPerformance":0.349},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.26,"audienceWatchRatio":0.6649,"relativeRetentionPerformance":0.3524},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.27,"audienceWatchRatio":0.6596,"relativeRetentionPerformance":0.3554},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.28,"audienceWatchRatio":0.6489,"relativeRetentionPerformance":0.3574},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.29,"audienceWatchRatio":0.6223,"relativeRetentionPerformance":0.3583},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.3,"audienceWatchRatio":0.6223,"relativeRetentionPerformance":0.3582},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.31,"audienceWatchRatio":0.6064,"relativeRetentionPerformance":0.3576},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.32,"audienceWatchRatio":0.6011,"relativeRetentionPerformance":0.3568},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.33,"audienceWatchRatio":0.5904,"relativeRetentionPerformance":0.3564},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.34,"audienceWatchRatio":0.5745,"relativeRetentionPerformance":0.3566},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.35,"audienceWatchRatio":0.5691,"relativeRetentionPerformance":0.3578},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.36,"audienceWatchRatio":0.5638,"relativeRetentionPerformance":0.3597},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.37,"audienceWatchRatio":0.5691,"relativeRetentionPerformance":0.3622},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.38,"audienceWatchRatio":0.5638,"relativeRetentionPerformance":0.3652},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.39,"audienceWatchRatio":0.5638,"relativeRetentionPerformance":0.3684},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.4,"audienceWatchRatio":0.5532,"relativeRetentionPerformance":0.3716},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.41,"audienceWatchRatio":0.5479,"relativeRetentionPerformance":0.3749},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.42,"audienceWatchRatio":0.5479,"relativeRetentionPerformance":0.3781},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.43,"audienceWatchRatio":0.5372,"relativeRetentionPerformance":0.3812},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.44,"audienceWatchRatio":0.5319,"relativeRetentionPerformance":0.3844},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.45,"audienceWatchRatio":0.5213,"relativeRetentionPerformance":0.3875},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.46,"audienceWatchRatio":0.5053,"relativeRetentionPerformance":0.391},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.47,"audienceWatchRatio":0.5053,"relativeRetentionPerformance":0.395},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.48,"audienceWatchRatio":0.4947,"relativeRetentionPerformance":0.4001},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.49,"audienceWatchRatio":0.4894,"relativeRetentionPerformance":0.4064},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.5,"audienceWatchRatio":0.4734,"relativeRetentionPerformance":0.414},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.51,"audienceWatchRatio":0.4628,"relativeRetentionPerformance":0.4228},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.52,"audienceWatchRatio":0.4787,"relativeRetentionPerformance":0.4324},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.53,"audienceWatchRatio":0.4787,"relativeRetentionPerformance":0.4424},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.54,"audienceWatchRatio":0.4734,"relativeRetentionPerformance":0.4524},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.55,"audienceWatchRatio":0.4628,"relativeRetentionPerformance":0.4621},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.56,"audienceWatchRatio":0.4681,"relativeRetentionPerformance":0.4712},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.57,"audienceWatchRatio":0.4628,"relativeRetentionPerformance":0.4796},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.58,"audienceWatchRatio":0.4628,"relativeRetentionPerformance":0.4875},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.59,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.495},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.6,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5022},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.61,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5094},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.62,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5167},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.63,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5242},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.64,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5322},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.65,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5404},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.66,"audienceWatchRatio":0.4574,"relativeRetentionPerformance":0.5492},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.67,"audienceWatchRatio":0.4362,"relativeRetentionPerformance":0.5585},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.68,"audienceWatchRatio":0.4415,"relativeRetentionPerformance":0.5682},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.69,"audienceWatchRatio":0.4255,"relativeRetentionPerformance":0.5781},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.7,"audienceWatchRatio":0.4362,"relativeRetentionPerformance":0.5881},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.71,"audienceWatchRatio":0.4362,"relativeRetentionPerformance":0.598},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.72,"audienceWatchRatio":0.4202,"relativeRetentionPerformance":0.6078},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.73,"audienceWatchRatio":0.4096,"relativeRetentionPerformance":0.6172},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.74,"audienceWatchRatio":0.3936,"relativeRetentionPerformance":0.6263},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.75,"audienceWatchRatio":0.3936,"relativeRetentionPerformance":0.6349},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.76,"audienceWatchRatio":0.3883,"relativeRetentionPerformance":0.6428},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.77,"audienceWatchRatio":0.383,"relativeRetentionPerformance":0.65},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.78,"audienceWatchRatio":0.383,"relativeRetentionPerformance":0.6562},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.79,"audienceWatchRatio":0.3777,"relativeRetentionPerformance":0.6615},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.8,"audienceWatchRatio":0.3723,"relativeRetentionPerformance":0.6661},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.81,"audienceWatchRatio":0.367,"relativeRetentionPerformance":0.6702},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.82,"audienceWatchRatio":0.367,"relativeRetentionPerformance":0.6742},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.83,"audienceWatchRatio":0.3617,"relativeRetentionPerformance":0.6784},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.84,"audienceWatchRatio":0.3564,"relativeRetentionPerformance":0.6825},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.85,"audienceWatchRatio":0.3564,"relativeRetentionPerformance":0.6866},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.86,"audienceWatchRatio":0.3511,"relativeRetentionPerformance":0.6903},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.87,"audienceWatchRatio":0.3564,"relativeRetentionPerformance":0.6932},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.88,"audienceWatchRatio":0.3564,"relativeRetentionPerformance":0.6948},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.89,"audienceWatchRatio":0.3511,"relativeRetentionPerformance":0.6948},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.9,"audienceWatchRatio":0.3457,"relativeRetentionPerformance":0.6931},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.91,"audienceWatchRatio":0.3457,"relativeRetentionPerformance":0.6896},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.92,"audienceWatchRatio":0.3511,"relativeRetentionPerformance":0.6844},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.93,"audienceWatchRatio":0.3457,"relativeRetentionPerformance":0.6784},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.94,"audienceWatchRatio":0.3404,"relativeRetentionPerformance":0.6724},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.95,"audienceWatchRatio":0.3298,"relativeRetentionPerformance":0.6676},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.96,"audienceWatchRatio":0.2979,"relativeRetentionPerformance":0.6653},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.97,"audienceWatchRatio":0.2819,"relativeRetentionPerformance":0.6662},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.98,"audienceWatchRatio":0.2819,"relativeRetentionPerformance":0.67},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":0.99,"audienceWatchRatio":0.2766,"relativeRetentionPerformance":0.6758},{"video_id":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","elapsedVideoTimeRatio":1.0,"audienceWatchRatio":0.2713,"relativeRetentionPerformance":0.6815},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.01,"audienceWatchRatio":1.1636,"relativeRetentionPerformance":0.549},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.02,"audienceWatchRatio":1.0909,"relativeRetentionPerformance":0.461},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.03,"audienceWatchRatio":1.0455,"relativeRetentionPerformance":0.3849},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.04,"audienceWatchRatio":1.0364,"relativeRetentionPerformance":0.3383},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.05,"audienceWatchRatio":1.0273,"relativeRetentionPerformance":0.3102},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.06,"audienceWatchRatio":0.9727,"relativeRetentionPerformance":0.291},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.07,"audienceWatchRatio":0.8545,"relativeRetentionPerformance":0.2778},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.08,"audienceWatchRatio":0.8182,"relativeRetentionPerformance":0.269},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.09,"audienceWatchRatio":0.7455,"relativeRetentionPerformance":0.2633},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.1,"audienceWatchRatio":0.6909,"relativeRetentionPerformance":0.2586},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.11,"audienceWatchRatio":0.6818,"relativeRetentionPerformance":0.2527},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.12,"audienceWatchRatio":0.6273,"relativeRetentionPerformance":0.2431},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.13,"audienceWatchRatio":0.5727,"relativeRetentionPerformance":0.2291},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.14,"audienceWatchRatio":0.5182,"relativeRetentionPerformance":0.212},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.15,"audienceWatchRatio":0.5,"relativeRetentionPerformance":0.1951},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.16,"audienceWatchRatio":0.4727,"relativeRetentionPerformance":0.1821},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.17,"audienceWatchRatio":0.4636,"relativeRetentionPerformance":0.1751},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.18,"audienceWatchRatio":0.4545,"relativeRetentionPerformance":0.1741},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.19,"audienceWatchRatio":0.4545,"relativeRetentionPerformance":0.1781},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.2,"audienceWatchRatio":0.4455,"relativeRetentionPerformance":0.1848},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.21,"audienceWatchRatio":0.4364,"relativeRetentionPerformance":0.1909},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.22,"audienceWatchRatio":0.4182,"relativeRetentionPerformance":0.1937},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.23,"audienceWatchRatio":0.3818,"relativeRetentionPerformance":0.1918},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.24,"audienceWatchRatio":0.3727,"relativeRetentionPerformance":0.1857},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.25,"audienceWatchRatio":0.3636,"relativeRetentionPerformance":0.1774},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.26,"audienceWatchRatio":0.3455,"relativeRetentionPerformance":0.1697},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.27,"audienceWatchRatio":0.3364,"relativeRetentionPerformance":0.1652},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.28,"audienceWatchRatio":0.3182,"relativeRetentionPerformance":0.166},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.29,"audienceWatchRatio":0.3182,"relativeRetentionPerformance":0.1738},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.3,"audienceWatchRatio":0.3182,"relativeRetentionPerformance":0.1893},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.31,"audienceWatchRatio":0.3182,"relativeRetentionPerformance":0.2117},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.32,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.239},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.33,"audienceWatchRatio":0.3091,"relativeRetentionPerformance":0.2686},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.34,"audienceWatchRatio":0.3,"relativeRetentionPerformance":0.2976},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.35,"audienceWatchRatio":0.3,"relativeRetentionPerformance":0.3234},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.36,"audienceWatchRatio":0.2909,"relativeRetentionPerformance":0.3441},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.37,"audienceWatchRatio":0.2909,"relativeRetentionPerformance":0.3583},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.38,"audienceWatchRatio":0.3,"relativeRetentionPerformance":0.3651},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.39,"audienceWatchRatio":0.2909,"relativeRetentionPerformance":0.3647},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.4,"audienceWatchRatio":0.2909,"relativeRetentionPerformance":0.3584},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.41,"audienceWatchRatio":0.2636,"relativeRetentionPerformance":0.3497},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.42,"audienceWatchRatio":0.2636,"relativeRetentionPerformance":0.3421},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.43,"audienceWatchRatio":0.2455,"relativeRetentionPerformance":0.338},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.44,"audienceWatchRatio":0.2455,"relativeRetentionPerformance":0.3366},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.45,"audienceWatchRatio":0.2455,"relativeRetentionPerformance":0.3358},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.46,"audienceWatchRatio":0.2364,"relativeRetentionPerformance":0.3349},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.47,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.3368},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.48,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.3455},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.49,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.3632},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.5,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.388},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.51,"audienceWatchRatio":0.2364,"relativeRetentionPerformance":0.4136},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.52,"audienceWatchRatio":0.2364,"relativeRetentionPerformance":0.4342},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.53,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.4482},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.54,"audienceWatchRatio":0.2273,"relativeRetentionPerformance":0.4581},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.55,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.4678},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.56,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.4792},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.57,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.4924},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.58,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.506},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.59,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.519},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.6,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.5307},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.61,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.5412},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.62,"audienceWatchRatio":0.2182,"relativeRetentionPerformance":0.5504},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.63,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.5585},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.64,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5658},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.65,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5725},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.66,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5787},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.67,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5845},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.68,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5901},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.69,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.5958},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.7,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.6016},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.71,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.6076},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.72,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.6141},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.73,"audienceWatchRatio":0.2091,"relativeRetentionPerformance":0.6209},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.74,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.6281},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.75,"audienceWatchRatio":0.2,"relativeRetentionPerformance":0.6356},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.76,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6435},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.77,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6518},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.78,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6602},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.79,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6684},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.8,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6766},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.81,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6841},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.82,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.6906},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.83,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.696},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.84,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7006},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.85,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7046},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.86,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7081},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.87,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.711},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.88,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7134},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.89,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7152},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.9,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.7167},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.91,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.7178},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.92,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.7184},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.93,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.719},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.94,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.7199},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.95,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.7222},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.96,"audienceWatchRatio":0.1818,"relativeRetentionPerformance":0.7272},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.97,"audienceWatchRatio":0.1909,"relativeRetentionPerformance":0.737},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.98,"audienceWatchRatio":0.1727,"relativeRetentionPerformance":0.7527},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":0.99,"audienceWatchRatio":0.1727,"relativeRetentionPerformance":0.772},{"video_id":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","elapsedVideoTimeRatio":1.0,"audienceWatchRatio":0.1727,"relativeRetentionPerformance":0.7886},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.01,"audienceWatchRatio":1.2921,"relativeRetentionPerformance":0.6654},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.02,"audienceWatchRatio":1.2809,"relativeRetentionPerformance":0.6201},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.03,"audienceWatchRatio":1.2247,"relativeRetentionPerformance":0.5788},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.04,"audienceWatchRatio":1.1461,"relativeRetentionPerformance":0.5489},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.05,"audienceWatchRatio":1.1011,"relativeRetentionPerformance":0.525},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.06,"audienceWatchRatio":1.0674,"relativeRetentionPerformance":0.5048},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.07,"audienceWatchRatio":1.0337,"relativeRetentionPerformance":0.4895},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.08,"audienceWatchRatio":0.9775,"relativeRetentionPerformance":0.4802},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.09,"audienceWatchRatio":0.8989,"relativeRetentionPerformance":0.4765},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.1,"audienceWatchRatio":0.8876,"relativeRetentionPerformance":0.4776},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.11,"audienceWatchRatio":0.8539,"relativeRetentionPerformance":0.4816},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.12,"audienceWatchRatio":0.8652,"relativeRetentionPerformance":0.486},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.13,"audienceWatchRatio":0.8427,"relativeRetentionPerformance":0.488},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.14,"audienceWatchRatio":0.8202,"relativeRetentionPerformance":0.486},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.15,"audienceWatchRatio":0.7865,"relativeRetentionPerformance":0.4796},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.16,"audienceWatchRatio":0.7753,"relativeRetentionPerformance":0.47},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.17,"audienceWatchRatio":0.764,"relativeRetentionPerformance":0.4596},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.18,"audienceWatchRatio":0.7191,"relativeRetentionPerformance":0.4505},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.19,"audienceWatchRatio":0.7191,"relativeRetentionPerformance":0.4442},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.2,"audienceWatchRatio":0.7079,"relativeRetentionPerformance":0.441},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.21,"audienceWatchRatio":0.6966,"relativeRetentionPerformance":0.4411},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.22,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4446},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.23,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4509},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.24,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4588},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.25,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4667},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.26,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4726},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.27,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4754},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.28,"audienceWatchRatio":0.6742,"relativeRetentionPerformance":0.4745},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.29,"audienceWatchRatio":0.6629,"relativeRetentionPerformance":0.4708},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.3,"audienceWatchRatio":0.6517,"relativeRetentionPerformance":0.4652},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.31,"audienceWatchRatio":0.6517,"relativeRetentionPerformance":0.4585},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.32,"audienceWatchRatio":0.6404,"relativeRetentionPerformance":0.4512},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.33,"audienceWatchRatio":0.618,"relativeRetentionPerformance":0.4442},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.34,"audienceWatchRatio":0.618,"relativeRetentionPerformance":0.4388},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.35,"audienceWatchRatio":0.618,"relativeRetentionPerformance":0.4358},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.36,"audienceWatchRatio":0.6067,"relativeRetentionPerformance":0.4349},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.37,"audienceWatchRatio":0.5955,"relativeRetentionPerformance":0.4352},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.38,"audienceWatchRatio":0.5843,"relativeRetentionPerformance":0.4354},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.39,"audienceWatchRatio":0.5955,"relativeRetentionPerformance":0.435},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.4,"audienceWatchRatio":0.5843,"relativeRetentionPerformance":0.4344},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.41,"audienceWatchRatio":0.5843,"relativeRetentionPerformance":0.4341},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.42,"audienceWatchRatio":0.573,"relativeRetentionPerformance":0.4344},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.43,"audienceWatchRatio":0.573,"relativeRetentionPerformance":0.4358},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.44,"audienceWatchRatio":0.573,"relativeRetentionPerformance":0.4386},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.45,"audienceWatchRatio":0.573,"relativeRetentionPerformance":0.4429},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.46,"audienceWatchRatio":0.573,"relativeRetentionPerformance":0.4486},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.47,"audienceWatchRatio":0.5618,"relativeRetentionPerformance":0.4554},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.48,"audienceWatchRatio":0.5506,"relativeRetentionPerformance":0.4634},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.49,"audienceWatchRatio":0.5506,"relativeRetentionPerformance":0.472},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.5,"audienceWatchRatio":0.5393,"relativeRetentionPerformance":0.4812},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.51,"audienceWatchRatio":0.5281,"relativeRetentionPerformance":0.4902},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.52,"audienceWatchRatio":0.5281,"relativeRetentionPerformance":0.4988},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.53,"audienceWatchRatio":0.5281,"relativeRetentionPerformance":0.5068},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.54,"audienceWatchRatio":0.5281,"relativeRetentionPerformance":0.5134},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.55,"audienceWatchRatio":0.5169,"relativeRetentionPerformance":0.5174},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.56,"audienceWatchRatio":0.5169,"relativeRetentionPerformance":0.5182},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.57,"audienceWatchRatio":0.5056,"relativeRetentionPerformance":0.516},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.58,"audienceWatchRatio":0.4944,"relativeRetentionPerformance":0.5122},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.59,"audienceWatchRatio":0.4944,"relativeRetentionPerformance":0.509},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.6,"audienceWatchRatio":0.4831,"relativeRetentionPerformance":0.5079},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.61,"audienceWatchRatio":0.4944,"relativeRetentionPerformance":0.5095},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.62,"audienceWatchRatio":0.4944,"relativeRetentionPerformance":0.5131},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.63,"audienceWatchRatio":0.4607,"relativeRetentionPerformance":0.518},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.64,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5241},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.65,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5312},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.66,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5392},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.67,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5471},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.68,"audienceWatchRatio":0.4607,"relativeRetentionPerformance":0.5531},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.69,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.556},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.7,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5559},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.71,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5541},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.72,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5518},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.73,"audienceWatchRatio":0.4382,"relativeRetentionPerformance":0.5494},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.74,"audienceWatchRatio":0.4382,"relativeRetentionPerformance":0.5466},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.75,"audienceWatchRatio":0.4494,"relativeRetentionPerformance":0.5426},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.76,"audienceWatchRatio":0.4382,"relativeRetentionPerformance":0.5377},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.77,"audienceWatchRatio":0.4382,"relativeRetentionPerformance":0.5337},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.78,"audienceWatchRatio":0.427,"relativeRetentionPerformance":0.5322},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.79,"audienceWatchRatio":0.4157,"relativeRetentionPerformance":0.5337},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.8,"audienceWatchRatio":0.4157,"relativeRetentionPerformance":0.538},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.81,"audienceWatchRatio":0.427,"relativeRetentionPerformance":0.5449},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.82,"audienceWatchRatio":0.4157,"relativeRetentionPerformance":0.5542},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.83,"audienceWatchRatio":0.427,"relativeRetentionPerformance":0.5666},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.84,"audienceWatchRatio":0.427,"relativeRetentionPerformance":0.582},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.85,"audienceWatchRatio":0.4157,"relativeRetentionPerformance":0.599},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.86,"audienceWatchRatio":0.4045,"relativeRetentionPerformance":0.6146},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.87,"audienceWatchRatio":0.4045,"relativeRetentionPerformance":0.6254},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.88,"audienceWatchRatio":0.3933,"relativeRetentionPerformance":0.6304},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.89,"audienceWatchRatio":0.382,"relativeRetentionPerformance":0.6318},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.9,"audienceWatchRatio":0.382,"relativeRetentionPerformance":0.6334},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.91,"audienceWatchRatio":0.382,"relativeRetentionPerformance":0.6372},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.92,"audienceWatchRatio":0.382,"relativeRetentionPerformance":0.6411},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.93,"audienceWatchRatio":0.382,"relativeRetentionPerformance":0.6423},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.94,"audienceWatchRatio":0.3708,"relativeRetentionPerformance":0.64},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.95,"audienceWatchRatio":0.3708,"relativeRetentionPerformance":0.6365},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.96,"audienceWatchRatio":0.3483,"relativeRetentionPerformance":0.6358},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.97,"audienceWatchRatio":0.3483,"relativeRetentionPerformance":0.6412},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.98,"audienceWatchRatio":0.3483,"relativeRetentionPerformance":0.654},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":0.99,"audienceWatchRatio":0.3371,"relativeRetentionPerformance":0.6716},{"video_id":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","elapsedVideoTimeRatio":1.0,"audienceWatchRatio":0.3371,"relativeRetentionPerformance":0.6879}],"searchDetail":[{"insightTrafficSourceDetail":"ham waqt badal denge","engagedViews":1,"views":2,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"abdullahpur ka devdas drama episode 9","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"daroga ji chori ho gai","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"face swelling reason","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"insurance kya hota hai","engagedViews":1,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"pragati verma","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"steal a brainrot roblox","engagedViews":0,"views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"browseDetail":[{"insightTrafficSourceDetail":"/my_subscriptions","engagedViews":13,"views":15,"estimatedMinutesWatched":6,"watch_time_hours":0.1},{"insightTrafficSourceDetail":"my-history","engagedViews":5,"views":5,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"insightTrafficSourceDetail":"what-to-watch","engagedViews":3,"views":3,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"externalDetail":[{"insightTrafficSourceDetail":"WhatsApp","engagedViews":117,"views":174,"estimatedMinutesWatched":78,"watch_time_hours":1.3},{"insightTrafficSourceDetail":"whatsapp.com","engagedViews":22,"views":22,"estimatedMinutesWatched":14,"watch_time_hours":0.2},{"insightTrafficSourceDetail":"WhatsApp Business","engagedViews":12,"views":17,"estimatedMinutesWatched":8,"watch_time_hours":0.1},{"insightTrafficSourceDetail":"YouTube","engagedViews":1,"views":3,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"sharing":[{"sharingService":"WHATS_APP","shares":8},{"sharingService":"COPY_PASTE","shares":4},{"sharingService":"WHATS_APP_BUSINESS","shares":1}],"playback":[{"insightPlaybackLocationType":"SHORTS_FEED","engagedViews":573,"views":1543,"estimatedMinutesWatched":329,"watch_time_hours":5.5},{"insightPlaybackLocationType":"EMBEDDED","engagedViews":22,"views":22,"estimatedMinutesWatched":14,"watch_time_hours":0.2},{"insightPlaybackLocationType":"WATCH","engagedViews":2,"views":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"videoByDay":[{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-12","views":352,"estimatedMinutesWatched":69,"watch_time_hours":1.2},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-13","views":58,"estimatedMinutesWatched":9,"watch_time_hours":0.2},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-14","views":22,"estimatedMinutesWatched":7,"watch_time_hours":0.1},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-15","views":9,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-16","views":2,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","day":"2026-03-17","views":7,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","day":"2026-03-13","views":289,"estimatedMinutesWatched":64,"watch_time_hours":1.1},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","day":"2026-03-14","views":58,"estimatedMinutesWatched":20,"watch_time_hours":0.3},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","day":"2026-03-15","views":41,"estimatedMinutesWatched":13,"watch_time_hours":0.2},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","day":"2026-03-16","views":15,"estimatedMinutesWatched":3,"watch_time_hours":0.0},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","day":"2026-03-17","views":6,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","day":"2026-03-14","views":239,"estimatedMinutesWatched":30,"watch_time_hours":0.5},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","day":"2026-03-15","views":58,"estimatedMinutesWatched":18,"watch_time_hours":0.3},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","day":"2026-03-16","views":19,"estimatedMinutesWatched":6,"watch_time_hours":0.1},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","day":"2026-03-17","views":17,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","day":"2026-03-17","views":165,"estimatedMinutesWatched":76,"watch_time_hours":1.3}],"videoTrafficSource":[{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"SHORTS","views":315,"estimatedMinutesWatched":53,"watch_time_hours":0.9},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"YT_CHANNEL","views":45,"estimatedMinutesWatched":10,"watch_time_hours":0.2},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"YT_SEARCH","views":43,"estimatedMinutesWatched":10,"watch_time_hours":0.2},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"EXT_URL","views":43,"estimatedMinutesWatched":15,"watch_time_hours":0.2},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"YT_OTHER_PAGE","views":3,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"SUBSCRIBER","views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"M2qHalUu5q0","title":"हेल्थ इंश्योरेंस क्यों जरूरी है? एक हॉस्पिटल बिल सब बदल सकता है | Health Insurance Explained #shorts","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"SHORTS","views":221,"estimatedMinutesWatched":25,"watch_time_hours":0.4},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"EXT_URL","views":90,"estimatedMinutesWatched":44,"watch_time_hours":0.7},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"YT_SEARCH","views":68,"estimatedMinutesWatched":24,"watch_time_hours":0.4},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"YT_CHANNEL","views":24,"estimatedMinutesWatched":8,"watch_time_hours":0.1},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"SUBSCRIBER","views":5,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"YT_OTHER_PAGE","views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"Rotz1Tmuteg","title":"कैशलेस vs Reimbursement इंश्योरेंस क्लेम क्या होता है? | Health Insurance Claim Explained #shorts","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"SHORTS","views":225,"estimatedMinutesWatched":20,"watch_time_hours":0.3},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"EXT_URL","views":50,"estimatedMinutesWatched":18,"watch_time_hours":0.3},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"YT_SEARCH","views":31,"estimatedMinutesWatched":12,"watch_time_hours":0.2},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"YT_CHANNEL","views":17,"estimatedMinutesWatched":4,"watch_time_hours":0.1},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"SUBSCRIBER","views":5,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"YT_OTHER_PAGE","views":4,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"NOTIFICATION","views":1,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"uVwn24OQQ0M","title":"Health Insurance होते हुए भी पैसे क्यों देने पड़ते हैं? | Insurance Claim Terms Explained #shorts","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"SHORTS","views":85,"estimatedMinutesWatched":26,"watch_time_hours":0.4},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"EXT_URL","views":63,"estimatedMinutesWatched":42,"watch_time_hours":0.7},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"YT_CHANNEL","views":10,"estimatedMinutesWatched":2,"watch_time_hours":0.0},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"SUBSCRIBER","views":4,"estimatedMinutesWatched":3,"watch_time_hours":0.0},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"YT_SEARCH","views":3,"estimatedMinutesWatched":1,"watch_time_hours":0.0},{"video":"UfemcKcRUZ0","title":"Insurance होने के बाद भी Cashless क्यों नहीं मिलता? सच्चाई जानिए | Cashless Claim Reality #shorts","insightTrafficSourceType":"NO_LINK_OTHER","views":0,"estimatedMinutesWatched":0,"watch_time_hours":0.0}],"ytProduct":[{"youtubeProduct":"CORE","views":1567,"engagedViews":597,"estimatedMinutesWatched":344,"watch_time_hours":5.7}],"liveOnDemand":[{"liveOrOnDemand":"ON_DEMAND","views":1567,"engagedViews":597,"estimatedMinutesWatched":344,"averageViewDuration":32,"watch_time_hours":5.7,"avg_view_duration":"0:32"},{"liveOrOnDemand":"UNKNOWN","views":0,"engagedViews":0,"estimatedMinutesWatched":0,"averageViewDuration":0,"watch_time_hours":0.0,"avg_view_duration":"0:00"}]};
+
+const DATA = {};
+const charts = {};
+let currentSummary = null;
+let activeTab = 'overview';
+const renderedTabs = new Set();
+
+function cloneData(source) {
+  return JSON.parse(JSON.stringify(source));
+}
+
+function num(v) {
+  return typeof v === 'number' ? v : parseFloat(v) || 0;
+}
+
+function fmt(n) {
+  return Math.round(n).toLocaleString();
+}
+
+function fmtCompact(n) {
+  if (Math.abs(n) >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return Math.round(n).toString();
+}
+
+function fmtHour(n) {
+  return num(n).toFixed(1) + 'h';
+}
+
+function fmtPct(n, digits = 1) {
+  return num(n).toFixed(digits) + '%';
+}
+
+function fmtDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function clampTitle(title, len = 58) {
+  return title && title.length > len ? title.slice(0, len) + '…' : (title || 'Untitled');
+}
+
+function getWatchDays() {
+  return (DATA.watchByDay || []).filter(r => r.day).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+function getSubsDays() {
+  return (DATA.subsByDay || []).filter(r => r.day).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+function getTrafficDays() {
+  return (DATA.trafficByDay || []).filter(r => r.day).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+function topVideos() {
+  return (DATA.content || []).filter(r => r.video_id).sort((a, b) => num(b.views) - num(a.views));
+}
+
+function destroyChart(id) {
+  if (charts[id]) {
+    charts[id].destroy();
+    delete charts[id];
+  }
+}
+
+function destroyAllCharts() {
+  Object.keys(charts).forEach(destroyChart);
+}
+
+function setStatus(kind, message) {
+  const line = document.getElementById('statusLine');
+  const value = document.getElementById('statusValue');
+  const text = document.getElementById('statusText');
+  line.className = 'status-line';
+  if (kind === 'ok') line.classList.add('status-ok');
+  if (kind === 'error') line.classList.add('status-error');
+  text.textContent = message;
+  value.textContent = message;
+}
+
+function trendChip(curr, prev) {
+  if (!prev) return '<span class="metric-trend trend-flat">Flat baseline</span>';
+  const pct = ((curr - prev) / prev) * 100;
+  if (Math.abs(pct) < 1) return '<span class="metric-trend trend-flat">Stable vs first half</span>';
+  if (pct > 0) return `<span class="metric-trend trend-up">Up ${Math.abs(pct).toFixed(0)}% vs first half</span>`;
+  return `<span class="metric-trend trend-down">Down ${Math.abs(pct).toFixed(0)}% vs first half</span>`;
+}
+
+function computeSummary() {
+  const overview = (DATA.overview || [])[0] || {};
+  const days = getWatchDays();
+  const subs = getSubsDays();
+  const content = topVideos();
+  const traffic = DATA.trafficSource || [];
+
+  const totalViews = days.reduce((s, r) => s + num(r.views), 0);
+  const totalEngaged = days.reduce((s, r) => s + num(r.engagedViews), 0);
+  const totalWatchHours = days.reduce((s, r) => s + num(r.watch_time_hours), 0);
+  const totalWatchMinutes = days.reduce((s, r) => s + num(r.estimatedMinutesWatched), 0);
+  const avgDuration = days.length ? days.reduce((s, r) => s + num(r.averageViewDuration), 0) / days.length : num(overview.averageViewDuration);
+  const gained = subs.reduce((s, r) => s + num(r.subscribersGained), 0);
+  const lost = subs.reduce((s, r) => s + num(r.subscribersLost), 0);
+  const netSubs = gained - lost;
+  const engRate = totalViews ? (totalEngaged / totalViews) * 100 : 0;
+  const likeRate = num(overview.likes) && totalViews ? (num(overview.likes) / totalViews) * 100 : 0;
+  const shareRate = num(overview.shares) && totalViews ? (num(overview.shares) / totalViews) * 100 : 0;
+
+  const half = Math.max(1, Math.floor(days.length / 2));
+  const firstHalf = days.slice(0, half);
+  const secondHalf = days.slice(half);
+  const sumViews = arr => arr.reduce((s, r) => s + num(r.views), 0);
+  const sumHours = arr => arr.reduce((s, r) => s + num(r.watch_time_hours), 0);
+  const firstViews = sumViews(firstHalf);
+  const secondViews = sumViews(secondHalf);
+  const firstHours = sumHours(firstHalf);
+  const secondHours = sumHours(secondHalf);
+
+  const topVideo = content[0] || {};
+  const strongestSource = [...traffic].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+  const bestDay = [...days].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+
+  return {
+    overview,
+    days,
+    subs,
+    content,
+    traffic,
+    totalViews,
+    totalEngaged,
+    totalWatchHours,
+    totalWatchMinutes,
+    avgDuration,
+    gained,
+    lost,
+    netSubs,
+    engRate,
+    likeRate,
+    shareRate,
+    firstViews,
+    secondViews,
+    firstHours,
+    secondHours,
+    topVideo,
+    strongestSource,
+    bestDay
+  };
+}
+
+function renderMeta(summary) {
+  const days = summary.days;
+  const first = days[0]?.day;
+  const last = days[days.length - 1]?.day;
+  document.getElementById('windowLabel').textContent = first && last
+    ? `${fmtDate(first)} → ${fmtDate(last)}`
+    : 'No exported days';
+  document.getElementById('daysLabel').textContent = days.length;
+  document.getElementById('videoLabel').textContent = summary.content.length;
+  document.getElementById('sourceLabel').textContent = summary.traffic.length;
+}
+
+function renderMetrics(summary) {
+  const cards = [
+    {
+      cls: 'metric-card accent',
+      label: 'Total Views',
+      value: fmt(summary.totalViews),
+      sub: `${fmt(summary.totalEngaged)} engaged views · ${fmtPct(summary.engRate)}`,
+      trend: trendChip(summary.secondViews, summary.firstViews)
+    },
+    {
+      cls: 'metric-card',
+      label: 'Watch Time',
+      value: fmtHour(summary.totalWatchHours),
+      sub: `${fmt(summary.totalWatchMinutes)} watch minutes in the window`,
+      trend: trendChip(summary.secondHours, summary.firstHours)
+    },
+    {
+      cls: 'metric-card',
+      label: 'Net Subscribers',
+      value: (summary.netSubs >= 0 ? '+' : '') + fmt(summary.netSubs),
+      sub: `${fmt(summary.gained)} gained · ${fmt(summary.lost)} lost`,
+      trend: summary.netSubs >= 0
+        ? '<span class="metric-trend trend-up">Positive subscriber flow</span>'
+        : '<span class="metric-trend trend-down">Subscriber leakage</span>'
+    },
+    {
+      cls: 'metric-card',
+      label: 'Average View Duration',
+      value: `${Math.floor(summary.avgDuration / 60)}:${String(Math.round(summary.avgDuration % 60)).padStart(2, '0')}`,
+      sub: `${Math.round(summary.avgDuration)} seconds per view`,
+      trend: '<span class="metric-trend trend-flat">Window average</span>'
+    },
+    {
+      cls: 'metric-card',
+      label: 'Like Rate',
+      value: fmtPct(summary.likeRate),
+      sub: `${fmt(num(summary.overview.likes))} likes · ${fmt(num(summary.overview.comments))} comments`,
+      trend: '<span class="metric-trend trend-flat">From overview totals</span>'
+    },
+    {
+      cls: 'metric-card',
+      label: 'Share Rate',
+      value: fmtPct(summary.shareRate),
+      sub: `${fmt(num(summary.overview.shares))} shares across the export window`,
+      trend: summary.strongestSource.insightTrafficSourceType
+        ? `<span class="metric-trend trend-up">${summary.strongestSource.insightTrafficSourceType} led reach</span>`
+        : '<span class="metric-trend trend-flat">No source breakout</span>'
+    },
+    {
+      cls: 'metric-card',
+      label: 'Best Day',
+      value: summary.bestDay.day ? fmtDate(summary.bestDay.day) : '—',
+      sub: summary.bestDay.day
+        ? `${fmt(num(summary.bestDay.views))} views · ${fmtHour(summary.bestDay.watch_time_hours)} watch time`
+        : 'No day-level data'
+    },
+    {
+      cls: 'metric-card',
+      label: 'Top Video',
+      value: summary.topVideo.views ? fmtCompact(summary.topVideo.views) + ' views' : '—',
+      sub: summary.topVideo.title ? clampTitle(summary.topVideo.title, 72) : 'No video-level data'
+    }
+  ];
+
+  document.getElementById('metricsGrid').innerHTML = cards.map(card => `
+    <article class="${card.cls}">
+      <div>
+        <div class="metric-label">${card.label}</div>
+        <div class="metric-value">${card.value}</div>
+        ${card.trend || ''}
+      </div>
+      <div class="metric-sub">${card.sub || ''}</div>
+    </article>
+  `).join('');
+}
+
+function renderViewsTrend(summary) {
+  const labels = summary.days.map(d => fmtDate(d.day));
+  const views = summary.days.map(d => num(d.views));
+  const engaged = summary.days.map(d => num(d.engagedViews));
+  const avg = views.map((_, i) => {
+    const sample = views.slice(Math.max(0, i - 2), i + 3);
+    return sample.reduce((s, v) => s + v, 0) / sample.length;
+  });
+
+  destroyChart('viewsTrend');
+  charts.viewsTrend = new Chart(document.getElementById('viewsTrendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Views',
+          data: views,
+          borderColor: '#ca5133',
+          backgroundColor: 'rgba(202,81,51,0.10)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4,
+          pointBackgroundColor: '#ca5133'
+        },
+        {
+          label: 'Engaged Views',
+          data: engaged,
+          borderColor: '#0f7b82',
+          backgroundColor: 'rgba(15,123,130,0.08)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 3,
+          pointBackgroundColor: '#0f7b82'
+        },
+        {
+          label: '5-point moving average',
+          data: avg,
+          borderColor: '#cc9e3d',
+          borderDash: [6, 4],
+          fill: false,
+          tension: 0.35,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: baseChartOptions()
+  });
+}
+
+function renderWatchTrend(summary) {
+  const subMap = {};
+  summary.subs.forEach(row => { subMap[row.day] = row; });
+  const labels = summary.days.map(d => fmtDate(d.day));
+  const watch = summary.days.map(d => num(d.watch_time_hours));
+  const netSubs = summary.days.map(d => {
+    const row = subMap[d.day] || {};
+    return num(row.subscribersGained) - num(row.subscribersLost);
+  });
+
+  destroyChart('watchTrend');
+  charts.watchTrend = new Chart(document.getElementById('watchTrendChart'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Net subscribers',
+          data: netSubs,
+          backgroundColor: netSubs.map(v => v >= 0 ? 'rgba(15,123,130,0.70)' : 'rgba(202,81,51,0.70)'),
+          borderRadius: 8,
+          yAxisID: 'y1'
+        },
+        {
+          type: 'line',
+          label: 'Watch time (hours)',
+          data: watch,
+          borderColor: '#221c18',
+          backgroundColor: 'rgba(34,28,24,0.10)',
+          tension: 0.35,
+          fill: true,
+          pointRadius: 4,
+          yAxisID: 'y'
+        }
+      ]
+    },
+    options: {
+      ...baseChartOptions(),
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: 'Watch hours' } },
+        y1: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Net subs' } }
+      }
+    }
+  });
+}
+
+function renderWeekday(summary) {
+  const buckets = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => ({ day, views: 0, count: 0 }));
+  summary.days.forEach(row => {
+    const idx = new Date(row.day + 'T00:00:00').getDay();
+    buckets[idx].views += num(row.views);
+    buckets[idx].count += 1;
+  });
+  const avgViews = buckets.map(b => b.count ? b.views / b.count : 0);
+
+  destroyChart('weekday');
+  charts.weekday = new Chart(document.getElementById('weekdayChart'), {
+    type: 'bar',
+    data: {
+      labels: buckets.map(b => b.day),
+      datasets: [{
+        label: 'Average views',
+        data: avgViews,
+        backgroundColor: avgViews.map(v => v === Math.max(...avgViews) ? '#ca5133' : 'rgba(34,28,24,0.15)'),
+        borderRadius: 9
+      }]
+    },
+    options: baseChartOptions()
+  });
+}
+
+function renderVideoCards() {
+  const content = topVideos();
+  const engagementMap = {};
+  (DATA.engagement || []).forEach(row => { engagementMap[row.video] = row; });
+
+  const cards = content.slice(0, 4).map((video, idx) => {
+    const eng = engagementMap[video.video_id] || {};
+    const likeRate = num(video.views) ? (num(eng.likes) / num(video.views)) * 100 : 0;
+    const shareRate = num(video.views) ? (num(eng.shares) / num(video.views)) * 100 : 0;
+    const subRate = num(video.views) ? (num(video.subscribers_gained) / num(video.views)) * 100 : 0;
+    return `
+      <article class="video-card">
+        <div class="video-head">
+          <div class="video-rank">${idx + 1}</div>
+          <div>
+            <h3 class="video-title">${clampTitle(video.title, 94)}</h3>
+            <div class="video-id">${video.video_id}</div>
+          </div>
+        </div>
+        <div class="video-stats">
+          <div class="video-stat"><div class="video-stat-label">Views</div><div class="video-stat-value">${fmt(num(video.views))}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Engaged</div><div class="video-stat-value">${fmt(num(video.engaged_views))}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Watch</div><div class="video-stat-value">${fmtHour(video.watch_time_hours)}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Avg Dur</div><div class="video-stat-value">${video.avg_view_duration || '--'}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Like Rate</div><div class="video-stat-value">${fmtPct(likeRate)}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Share Rate</div><div class="video-stat-value">${fmtPct(shareRate)}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Sub Conv.</div><div class="video-stat-value">${fmtPct(subRate)}</div></div>
+          <div class="video-stat"><div class="video-stat-label">Comments</div><div class="video-stat-value">${fmt(num(eng.comments))}</div></div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  document.getElementById('videoGrid').innerHTML = cards || '<div class="empty">No per-video content file is available yet.</div>';
+}
+
+function renderVideoCharts() {
+  const content = topVideos();
+  const labels = content.map(v => clampTitle(v.title, 22));
+
+  destroyChart('videoViews');
+  charts.videoViews = new Chart(document.getElementById('videoViewsChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Views',
+          data: content.map(v => num(v.views)),
+          backgroundColor: '#ca5133',
+          borderRadius: 10
+        },
+        {
+          label: 'Engaged views',
+          data: content.map(v => num(v.engaged_views)),
+          backgroundColor: '#0f7b82',
+          borderRadius: 10
+        }
+      ]
+    },
+    options: baseChartOptions()
+  });
+
+  const byVideo = {};
+  (DATA.videoByDay || []).forEach(row => {
+    if (!byVideo[row.video]) byVideo[row.video] = [];
+    byVideo[row.video].push(row);
+  });
+
+  const dayOffsets = ['D1', 'D2', 'D3', 'D4', 'D5'];
+  const datasets = dayOffsets.map((label, offset) => ({
+    label,
+    data: content.map(video => {
+      const series = (byVideo[video.video_id] || []).sort((a, b) => a.day.localeCompare(b.day));
+      return series[offset] ? num(series[offset].views) : 0;
+    }),
+    backgroundColor: ['#ca5133', '#0f7b82', '#6d7b47', '#cc9e3d', '#221c18'][offset],
+    borderRadius: 8
+  }));
+
+  destroyChart('velocity');
+  charts.velocity = new Chart(document.getElementById('velocityChart'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      ...baseChartOptions(),
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function renderVideoTrafficTable() {
+  const rows = DATA.videoTrafficSource || [];
+  if (!rows.length) {
+    document.getElementById('videoTrafficTable').innerHTML = '<div class="empty">No per-video traffic source data available.</div>';
+    return;
+  }
+
+  const grouped = {};
+  const sourceTotals = {};
+
+  rows.forEach(row => {
+    const videoId = row.video || row.video_id || 'unknown';
+    const title = row.title || row.video || 'Untitled';
+    const source = row.insightTrafficSourceType || 'UNKNOWN';
+    const views = num(row.views);
+    const watch = num(row.watch_time_hours);
+
+    if (!grouped[videoId]) {
+      grouped[videoId] = {
+        videoId,
+        title,
+        totalViews: 0,
+        totalWatch: 0,
+        bySource: {}
+      };
+    }
+
+    grouped[videoId].totalViews += views;
+    grouped[videoId].totalWatch += watch;
+    grouped[videoId].bySource[source] = { views, watch };
+    sourceTotals[source] = (sourceTotals[source] || 0) + views;
+  });
+
+  const sourceColumns = Object.keys(sourceTotals).sort((a, b) => sourceTotals[b] - sourceTotals[a]);
+  const videos = Object.values(grouped).sort((a, b) => b.totalViews - a.totalViews);
+
+  const html = `
+    <table>
+      <thead>
+        <tr>
+          <th>Video</th>
+          <th>Total Views</th>
+          <th>Total Watch</th>
+          ${sourceColumns.map(source => `<th>${source.replaceAll('_', ' ')}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${videos.map(video => `
+          <tr>
+            <td>
+              <div class="table-title">${clampTitle(video.title, 84)}</div>
+              <div class="table-sub">${video.videoId}</div>
+            </td>
+            <td>${fmt(video.totalViews)}</td>
+            <td>${fmtHour(video.totalWatch)}</td>
+            ${sourceColumns.map(source => {
+              const cell = video.bySource[source];
+              if (!cell) return '<td>—</td>';
+              return `
+                <td>
+                  <div class="cell-stack">
+                    <div class="cell-main">${fmt(cell.views)}</div>
+                    <div class="cell-sub">${fmtHour(cell.watch)}</div>
+                  </div>
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+
+  document.getElementById('videoTrafficTable').innerHTML = html;
+}
+
+function renderVideoDayMatrix() {
+  const rows = DATA.videoByDay || [];
+  if (!rows.length) {
+    document.getElementById('videoDayMatrix').innerHTML = '<div class="empty">No day-by-day video rows available.</div>';
+    return;
+  }
+
+  const grouped = {};
+  rows.forEach(row => {
+    const videoId = row.video || row.video_id || 'unknown';
+    if (!grouped[videoId]) {
+      grouped[videoId] = {
+        videoId,
+        title: row.title || row.video || 'Untitled',
+        series: []
+      };
+    }
+    grouped[videoId].series.push(row);
+  });
+
+  const videos = Object.values(grouped).map(video => {
+    video.series.sort((a, b) => a.day.localeCompare(b.day));
+    video.totalViews = video.series.reduce((sum, row) => sum + num(row.views), 0);
+    video.totalWatch = video.series.reduce((sum, row) => sum + num(row.watch_time_hours), 0);
+    return video;
+  }).sort((a, b) => b.totalViews - a.totalViews);
+
+  const maxDays = videos.reduce((max, video) => Math.max(max, video.series.length), 0);
+  const dayHeaders = Array.from({ length: maxDays }, (_, idx) => `D${idx + 1}`);
+
+  const html = `
+    <table>
+      <thead>
+        <tr>
+          <th>Video</th>
+          <th>Total Views</th>
+          <th>Total Watch</th>
+          ${dayHeaders.map(label => `<th>${label}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${videos.map(video => `
+          <tr>
+            <td>
+              <div class="table-title">${clampTitle(video.title, 84)}</div>
+              <div class="table-sub">${video.videoId}</div>
+            </td>
+            <td>${fmt(video.totalViews)}</td>
+            <td>${fmtHour(video.totalWatch)}</td>
+            ${dayHeaders.map((_, idx) => {
+              const row = video.series[idx];
+              if (!row) return '<td>—</td>';
+              return `
+                <td>
+                  <div class="cell-stack">
+                    <div class="cell-main">${fmt(num(row.views))}</div>
+                    <div class="cell-sub">${fmtDate(row.day)}</div>
+                  </div>
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+
+  document.getElementById('videoDayMatrix').innerHTML = html;
+}
+
+function renderTraffic(summary) {
+  const sources = [...summary.traffic].sort((a, b) => num(b.views) - num(a.views));
+
+  destroyChart('trafficMix');
+  charts.trafficMix = new Chart(document.getElementById('trafficMixChart'), {
+    type: 'doughnut',
+    data: {
+      labels: sources.map(row => row.insightTrafficSourceType),
+      datasets: [{
+        data: sources.map(row => num(row.views)),
+        backgroundColor: ['#ca5133', '#0f7b82', '#6d7b47', '#cc9e3d', '#221c18', '#ce7b4c', '#4f8b92', '#99895d'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      ...baseChartOptions(),
+      cutout: '64%'
+    }
+  });
+
+  const trafficDays = getTrafficDays();
+  const dayList = [...new Set(trafficDays.map(row => row.day))].sort();
+  const sourceList = [...new Set(trafficDays.map(row => row.insightTrafficSourceType))].filter(Boolean);
+  const daySets = sourceList.map((source, idx) => ({
+    label: source,
+    data: dayList.map(day => {
+      const row = trafficDays.find(r => r.day === day && r.insightTrafficSourceType === source);
+      return row ? num(row.views) : 0;
+    }),
+    backgroundColor: ['#ca5133', '#0f7b82', '#6d7b47', '#cc9e3d', '#221c18', '#ce7b4c', '#4f8b92', '#99895d'][idx % 8],
+    borderRadius: 6
+  }));
+
+  destroyChart('trafficDay');
+  charts.trafficDay = new Chart(document.getElementById('trafficDayChart'), {
+    type: 'bar',
+    data: {
+      labels: dayList.map(fmtDate),
+      datasets: daySets
+    },
+    options: {
+      ...baseChartOptions(),
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true }
+      }
+    }
+  });
+
+  renderSimpleTable('searchTable', DATA.searchDetail, [
+    ['Search term', 'insightTrafficSourceDetail'],
+    ['Views', 'views'],
+    ['Engaged', 'engagedViews'],
+    ['Watch', 'watch_time_hours']
+  ]);
+  renderSimpleTable('externalTable', DATA.externalDetail, [
+    ['Referrer', 'insightTrafficSourceDetail'],
+    ['Views', 'views'],
+    ['Engaged', 'engagedViews'],
+    ['Watch', 'watch_time_hours']
+  ]);
+  renderSimpleTable('browseTable', DATA.browseDetail, [
+    ['Surface', 'insightTrafficSourceDetail'],
+    ['Views', 'views'],
+    ['Engaged', 'engagedViews'],
+    ['Watch', 'watch_time_hours']
+  ]);
+}
+
+function renderAudience() {
+  const subscriberRows = DATA.subStatus || [];
+  const devices = DATA.device || [];
+  const subscriber = subscriberRows.find(r => r.subscribedStatus === 'SUBSCRIBED') || {};
+  const unsubscribed = subscriberRows.find(r => r.subscribedStatus === 'UNSUBSCRIBED') || {};
+
+  destroyChart('audienceMix');
+  charts.audienceMix = new Chart(document.getElementById('audienceMixChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Subscribers', 'Non-subscribers', ...(devices.slice(0, 3).map(d => d.deviceType))],
+      datasets: [{
+        label: 'Views',
+        data: [
+          num(subscriber.views),
+          num(unsubscribed.views),
+          ...devices.slice(0, 3).map(d => num(d.views))
+        ],
+        backgroundColor: ['#0f7b82', '#ca5133', '#6d7b47', '#cc9e3d', '#221c18'],
+        borderRadius: 10
+      }]
+    },
+    options: baseChartOptions()
+  });
+
+  const deviceOs = DATA.deviceOs || [];
+  destroyChart('deviceOs');
+  charts.deviceOs = new Chart(document.getElementById('deviceOsChart'), {
+    type: 'bar',
+    data: {
+      labels: deviceOs.map(row => `${row.deviceType} · ${row.operatingSystem}`),
+      datasets: [{
+        label: 'Views',
+        data: deviceOs.map(row => num(row.views)),
+        backgroundColor: '#221c18',
+        borderRadius: 8
+      }]
+    },
+    options: {
+      ...baseChartOptions(),
+      indexAxis: 'y'
+    }
+  });
+
+  const playback = (DATA.playback || []).map(row => ({
+    label: row.insightPlaybackLocationType,
+    views: num(row.views),
+    watch: num(row.watch_time_hours)
+  }));
+  const products = (DATA.ytProduct || []).map(row => ({
+    label: row.youtubeProduct,
+    views: num(row.views),
+    watch: num(row.watch_time_hours)
+  }));
+  const sharing = (DATA.sharing || []).map(row => ({
+    label: row.sharingService,
+    views: num(row.shares),
+    watch: 0
+  }));
+
+  const merged = [
+    ...playback.map(r => ({ surface: 'Playback', ...r })),
+    ...products.map(r => ({ surface: 'Product', ...r })),
+    ...sharing.map(r => ({ surface: 'Sharing', ...r }))
+  ];
+
+  document.getElementById('surfaceTable').innerHTML = merged.length ? `
+    <table>
+      <thead><tr><th>Type</th><th>Label</th><th>Volume</th><th>Watch Hours</th></tr></thead>
+      <tbody>
+        ${merged.map(row => `
+          <tr>
+            <td>${row.surface}</td>
+            <td>${row.label}</td>
+            <td>${fmt(num(row.views))}</td>
+            <td>${row.watch ? fmtHour(row.watch) : '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  ` : '<div class="empty">No audience surface detail available.</div>';
+}
+
+function renderRetention() {
+  const retentionRows = DATA.retention || [];
+  if (!retentionRows.length) return;
+
+  const grouped = {};
+  retentionRows.forEach(row => {
+    if (!grouped[row.video_id]) {
+      grouped[row.video_id] = { title: row.title || row.video_id, points: [], relative: [] };
+    }
+    grouped[row.video_id].points.push({ x: num(row.elapsedVideoTimeRatio) * 100, y: num(row.audienceWatchRatio) * 100 });
+    grouped[row.video_id].relative.push({ x: num(row.elapsedVideoTimeRatio) * 100, y: num(row.relativeRetentionPerformance) * 100 });
+  });
+
+  const ids = Object.keys(grouped).slice(0, 4);
+  const palette = ['#ca5133', '#0f7b82', '#6d7b47', '#cc9e3d'];
+
+  destroyChart('retention');
+  charts.retention = new Chart(document.getElementById('retentionChart'), {
+    type: 'line',
+    data: {
+      datasets: ids.map((id, idx) => ({
+        label: clampTitle(grouped[id].title, 34),
+        data: grouped[id].points,
+        borderColor: palette[idx],
+        backgroundColor: palette[idx] + '16',
+        pointRadius: 0,
+        fill: false,
+        tension: 0.25
+      }))
+    },
+    options: {
+      ...baseChartOptions(),
+      parsing: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 100, title: { display: true, text: 'Video progress %' } },
+        y: { beginAtZero: true, title: { display: true, text: 'Audience watch ratio %' } }
+      }
+    }
+  });
+
+  destroyChart('relativeRetention');
+  charts.relativeRetention = new Chart(document.getElementById('relativeRetentionChart'), {
+    type: 'line',
+    data: {
+      datasets: ids.map((id, idx) => ({
+        label: clampTitle(grouped[id].title, 34),
+        data: grouped[id].relative,
+        borderColor: palette[idx],
+        backgroundColor: palette[idx] + '16',
+        pointRadius: 0,
+        fill: false,
+        tension: 0.25
+      }))
+    },
+    options: {
+      ...baseChartOptions(),
+      parsing: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 100, title: { display: true, text: 'Video progress %' } },
+        y: { beginAtZero: true, title: { display: true, text: 'Relative retention %' } }
+      }
+    }
+  });
+}
+
+function renderInsights(summary) {
+  const content = summary.content;
+  const traffic = summary.traffic;
+  const external = [...(DATA.externalDetail || [])].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+  const search = [...(DATA.searchDetail || [])].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+  const device = [...(DATA.device || [])].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+  const bestVideo = content[0] || {};
+  const breakout = [...content].sort((a, b) => {
+    const subA = num(a.views) ? num(a.subscribers_gained) / num(a.views) : 0;
+    const subB = num(b.views) ? num(b.subscribers_gained) / num(b.views) : 0;
+    return subB - subA;
+  })[0] || {};
+  const strongest = [...traffic].sort((a, b) => num(b.views) - num(a.views))[0] || {};
+
+  const insights = [
+    {
+      tagCls: 'tag-accent',
+      tag: 'Winner',
+      title: bestVideo.title ? 'The lead video is carrying the window.' : 'No clear lead video yet.',
+      body: bestVideo.title
+        ? `${clampTitle(bestVideo.title, 90)} drove ${fmt(num(bestVideo.views))} views and ${fmt(num(bestVideo.engaged_views))} engaged views, accounting for ${fmtPct(bestVideo.view_share_pct)} of visible content volume.`
+        : 'The content export did not return any ranked videos.'
+    },
+    {
+      tagCls: 'tag-teal',
+      tag: 'Distribution',
+      title: strongest.insightTrafficSourceType ? `${strongest.insightTrafficSourceType} was the dominant distribution lane.` : 'Traffic source mix is not available.',
+      body: strongest.insightTrafficSourceType
+        ? `That source delivered ${fmt(num(strongest.views))} views. External detail is especially useful here because the window also shows ${external.insightTrafficSourceDetail || 'no named referrer'} as a concrete referral path.`
+        : 'Without traffic source rows, source-quality commentary is limited.'
+    },
+    {
+      tagCls: 'tag-olive',
+      tag: 'Conversion',
+      title: breakout.title ? 'Subscriber conversion is concentrated in one video.' : 'Subscriber conversion signal is limited.',
+      body: breakout.title
+        ? `${clampTitle(breakout.title, 90)} converts best into subscribers at roughly ${fmtPct(num(breakout.views) ? (num(breakout.subscribers_gained) / num(breakout.views)) * 100 : 0)}. That is the clip to study for framing and promise.`
+        : 'No per-video subscriber data available.'
+    },
+    {
+      tagCls: 'tag-accent',
+      tag: 'Intent',
+      title: search.insightTrafficSourceDetail ? 'There is already search intent forming around the topic mix.' : 'Search intent is still thin.',
+      body: search.insightTrafficSourceDetail
+        ? `The top search term in this window is "${search.insightTrafficSourceDetail}", which means topic packaging is beginning to match active demand rather than relying only on feed distribution.`
+        : 'Search detail returned no meaningful rows in the current export.'
+    },
+    {
+      tagCls: 'tag-teal',
+      tag: 'Audience',
+      title: device.deviceType ? `${device.deviceType} dominates consumption.` : 'Audience composition is unclear.',
+      body: device.deviceType
+        ? `${device.deviceType} contributed ${fmt(num(device.views))} views, so creative decisions should assume mobile-first scanning and compressed attention.`
+        : 'Device breakdown data is unavailable.'
+    },
+    {
+      tagCls: 'tag-olive',
+      tag: 'Reality Check',
+      title: 'Not all exporter tables are equally date-reactive.',
+      body: 'Day-level charts respond directly to new exported days. Other sections like device, playback, and subscriber status are window summaries produced by the exporter for the full export range.'
+    }
+  ];
+
+  document.getElementById('insightGrid').innerHTML = insights.map(card => `
+    <article class="insight-card">
+      <span class="insight-tag ${card.tagCls}">${card.tag}</span>
+      <h4>${card.title}</h4>
+      <p>${card.body}</p>
+    </article>
+  `).join('');
+}
+
+function renderSimpleTable(id, rows, columns) {
+  const el = document.getElementById(id);
+  if (!rows || !rows.length) {
+    el.innerHTML = '<div class="empty">No data available for this panel.</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>${columns.map(([label]) => `<th>${label}</th>`).join('')}</tr>
+      </thead>
+      <tbody>
+        ${rows.map(row => `
+          <tr>
+            ${columns.map(([, key]) => {
+              const val = row[key];
+              if (key === 'watch_time_hours') return `<td>${fmtHour(val)}</td>`;
+              if (typeof val === 'number') return `<td>${fmt(val)}</td>`;
+              return `<td>${val || '—'}</td>`;
+            }).join('')}
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function baseChartOptions() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          usePointStyle: true,
+          color: '#786c64',
+          boxWidth: 10,
+          padding: 16
+        }
+      },
+      tooltip: {
+        backgroundColor: '#221c18',
+        titleColor: '#fff8ef',
+        bodyColor: '#fff8ef',
+        padding: 12
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(46,32,20,0.08)' },
+        ticks: { color: '#786c64' }
+      },
+      y: {
+        grid: { color: 'rgba(46,32,20,0.08)' },
+        ticks: { color: '#786c64' }
+      }
+    }
+  };
+}
+
+const TAB_RENDERERS = {
+  overview(summary) {
+    renderMetrics(summary);
+    renderViewsTrend(summary);
+    renderWatchTrend(summary);
+    renderWeekday(summary);
+  },
+  videos() {
+    renderVideoCards();
+    renderVideoCharts();
+    renderVideoTrafficTable();
+    renderVideoDayMatrix();
+  },
+  discovery(summary) {
+    renderTraffic(summary);
+  },
+  audience() {
+    renderAudience();
+  },
+  retention() {
+    renderRetention();
+  },
+  insights(summary) {
+    renderInsights(summary);
+  }
+};
+
+function resizeActiveTabCharts(tab) {
+  requestAnimationFrame(() => {
+    Object.values(charts).forEach(chart => {
+      if (chart && chart.canvas && chart.canvas.closest(`[data-tab-panel="${tab}"]`)) {
+        chart.resize();
+      }
+    });
+  });
+}
+
+function renderTab(tab, force = false) {
+  if (!currentSummary) return;
+  if (!force && renderedTabs.has(tab)) {
+    resizeActiveTabCharts(tab);
+    return;
+  }
+
+  TAB_RENDERERS[tab]?.(currentSummary);
+  renderedTabs.add(tab);
+  resizeActiveTabCharts(tab);
+}
+
+function activateTab(tab, force = false) {
+  activeTab = tab;
+
+  document.querySelectorAll('[data-tab-btn]').forEach(btn => {
+    const selected = btn.dataset.tabBtn === tab;
+    btn.classList.toggle('is-active', selected);
+    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+  });
+
+  document.querySelectorAll('[data-tab-panel]').forEach(panel => {
+    panel.classList.toggle('is-active', panel.dataset.tabPanel === tab);
+  });
+
+  renderTab(tab, force);
+}
+
+async function loadAllData() {
+  setStatus('loading', 'Loading embedded analytics snapshot…');
+  document.getElementById('reloadBtn').disabled = true;
+  try {
+    const keys = Object.keys(EMBEDDED_DATA);
+    keys.forEach(key => { DATA[key] = cloneData(EMBEDDED_DATA[key]); });
+    currentSummary = computeSummary();
+    destroyAllCharts();
+    renderedTabs.clear();
+    renderMeta(currentSummary);
+    activateTab(activeTab, true);
+    setStatus('ok', `Loaded embedded snapshot · ${keys.length} datasets · ${SNAPSHOT_INFO.generatedAt}`);
+  } catch (err) {
+    console.error(err);
+    setStatus('error', `Embedded snapshot render failed: ${err.message}`);
+  } finally {
+    document.getElementById('reloadBtn').disabled = false;
+  }
+}
+
+
+document.querySelectorAll('[data-tab-btn]').forEach(btn => {
+  btn.addEventListener('click', () => activateTab(btn.dataset.tabBtn));
+});
+
+document.getElementById('reloadBtn').addEventListener('click', loadAllData);
+loadAllData();
+</script>
+</body>
+</html>

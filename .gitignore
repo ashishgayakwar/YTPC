@@ -1,0 +1,16 @@
+# macOS / Python cache
+.DS_Store
+__pycache__/
+*.pyc
+
+# local environments
+.venv/
+
+# OAuth secrets and tokens
+client_secret.json
+token.json
+token_*.json
+token_backups/
+
+# local runtime logs
+*.log
