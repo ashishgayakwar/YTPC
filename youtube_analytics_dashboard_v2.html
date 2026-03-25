@@ -28,6 +28,12 @@
     --radius-sm: 12px;
   }
 
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   * { box-sizing: border-box; }
 
   body {
@@ -39,15 +45,18 @@
       radial-gradient(circle at top right, rgba(15, 123, 130, 0.10), transparent 28%),
       linear-gradient(180deg, var(--bg), var(--bg-accent));
     font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+    padding: 0 14px 24px;
+    overflow-x: hidden;
   }
 
   .shell {
-    width: min(1440px, calc(100vw - 32px));
-    margin: 18px auto 36px;
+    width: 100%;
+    max-width: 1460px;
+    margin: 14px auto 0;
     background: var(--paper);
     backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: 34px;
+    border-radius: 28px;
     box-shadow: var(--shadow);
     overflow: hidden;
   }
@@ -79,6 +88,10 @@
     justify-content: space-between;
     gap: 24px;
     flex-wrap: wrap;
+  }
+
+  .hero-top > * {
+    min-width: 0;
   }
 
   .eyebrow {
@@ -126,10 +139,15 @@
     line-height: 1.7;
   }
 
+  .hero-copy code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   .hero-meta {
     display: grid;
     gap: 12px;
-    min-width: 280px;
+    min-width: 0;
     max-width: 360px;
   }
 
@@ -160,6 +178,10 @@
     gap: 12px;
     align-items: center;
     flex-wrap: wrap;
+  }
+
+  .hero-bar > * {
+    min-width: 0;
   }
 
   .pill {
@@ -214,6 +236,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    min-width: 0;
   }
 
   .channel-picker select {
@@ -227,7 +250,8 @@
     font-weight: 700;
     line-height: 1;
     cursor: pointer;
-    min-width: 220px;
+    min-width: 0;
+    width: clamp(180px, 22vw, 280px);
   }
 
   .channel-picker select:focus {
@@ -235,12 +259,78 @@
     outline-offset: 1px;
   }
 
-  .status-line {
+  .filter-pill,
+  .text-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.75);
+    border: 1px solid rgba(255,255,255,0.55);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    min-width: 0;
+  }
+
+  .filter-pill input[type="date"],
+  .text-pill input[type="text"] {
+    border: 1px solid rgba(34, 28, 24, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    min-width: 0;
+    width: clamp(120px, 12vw, 170px);
+  }
+
+  .text-pill input[type="text"] {
+    width: clamp(140px, 14vw, 220px);
+  }
+
+  .mini-btn {
+    border: none;
+    border-radius: 999px;
+    background: #0f7b82;
+    color: #fff8ef;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .mini-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+  }
+
+  .mini-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+  }
+
+  .status-line {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     color: var(--muted);
     font-size: 13px;
+    max-width: 100%;
+  }
+
+  #statusText {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .status-dot {
@@ -263,6 +353,8 @@
 
   .main {
     padding: 28px 28px 34px;
+    min-width: 0;
+    overflow-x: hidden;
   }
 
   .tab-shell {
@@ -324,6 +416,7 @@
   .section {
     margin-top: 22px;
     animation: section-in 0.45s ease both;
+    min-width: 0;
   }
 
   @keyframes section-in {
@@ -455,28 +548,40 @@
 
   .video-grid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr));
     gap: 14px;
+    width: 100%;
+    min-width: 0;
   }
 
   .video-card {
-    grid-column: span 6;
     background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,248,239,0.95));
     border: 1px solid var(--line);
     border-radius: 22px;
     padding: 18px;
     display: grid;
     gap: 16px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
 
   .video-head {
-    display: flex;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
     align-items: flex-start;
+    min-width: 0;
+  }
+
+  .video-head-main {
+    min-width: 0;
   }
 
   .video-rank {
+    width: 44px;
     min-width: 44px;
+    max-width: 44px;
     height: 44px;
     border-radius: 14px;
     display: grid;
@@ -491,6 +596,12 @@
     margin: 0;
     font-size: 16px;
     line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .video-id {
@@ -502,7 +613,7 @@
 
   .video-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -510,6 +621,7 @@
     background: rgba(34, 28, 24, 0.03);
     border-radius: 14px;
     padding: 12px;
+    min-width: 0;
   }
 
   .video-stat-label {
@@ -660,14 +772,26 @@
     line-height: 1.2;
   }
 
+  @media (max-width: 1320px) {
+    .video-grid { grid-template-columns: 1fr; }
+    .grid-split { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 1460px) {
+    .hero-top { display: grid; grid-template-columns: 1fr; }
+    .hero-meta { width: 100%; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
   @media (max-width: 1120px) {
     .metric-card { grid-column: span 6; }
     .grid-two, .grid-split, .detail-grid, .insight-grid { grid-template-columns: 1fr; }
-    .video-card { grid-column: span 12; }
+    .video-grid { grid-template-columns: 1fr; }
+    .hero-meta { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 720px) {
-    .shell { width: min(100vw - 12px, 100%); margin: 6px auto 18px; border-radius: 20px; }
+    body { padding: 0; }
+    .shell { width: 100%; margin: 0; border-radius: 0; }
     .hero { padding: 24px 18px 20px; }
     .main { padding: 18px 14px 22px; }
     .tab-strip { top: 6px; padding: 8px; }
@@ -677,6 +801,9 @@
     th, td { padding: 10px 11px; }
     .channel-picker { width: 100%; justify-content: space-between; }
     .channel-picker select { min-width: 0; width: 100%; }
+    .filter-pill, .text-pill { width: 100%; justify-content: space-between; }
+    .filter-pill input[type="date"], .text-pill input[type="text"] { min-width: 0; width: 100%; }
+    .mini-btn { width: 100%; }
   }
 </style>
 </head>
@@ -707,11 +834,24 @@
       </div>
 
       <div class="hero-bar">
-        <button class="reload-btn" id="reloadBtn">Reload Data</button>
+        <button class="reload-btn" id="reloadBtn">Refresh Data</button>
+        <label class="filter-pill" for="filterStart">
+          <span>From</span>
+          <input type="date" id="filterStart">
+        </label>
+        <label class="filter-pill" for="filterEnd">
+          <span>To</span>
+          <input type="date" id="filterEnd">
+        </label>
         <label class="channel-picker" for="channelPicker">
           <span>Channel</span>
           <select id="channelPicker"></select>
         </label>
+        <label class="text-pill" for="accountLabel">
+          <span>Add Account</span>
+          <input type="text" id="accountLabel" placeholder="Label (optional)">
+        </label>
+        <button class="mini-btn" id="addAccountBtn" type="button">Connect Account</button>
         <div class="pill"><strong id="daysLabel">0</strong> active days</div>
         <div class="pill"><strong id="videoLabel">0</strong> videos tracked</div>
         <div class="pill"><strong id="sourceLabel">0</strong> traffic sources</div>
@@ -913,7 +1053,7 @@
         </div>
 
         <div class="footnote" id="footnote">
-          The deck reads local CSV files from <code>youtube_analytics_export/</code>. Any time you rerun the exporter, refresh this page or use <strong>Reload Data</strong>.
+          Use <strong>Refresh Data</strong> to rerun export for the selected From/To dates. Choose Overall or any channel from the picker.
         </div>
       </div>
     </main>
@@ -926,6 +1066,8 @@ const DEFAULT_CHANNEL_OPTIONS = [
 let channelOptions = [...DEFAULT_CHANNEL_OPTIONS];
 let activeChannelKey = 'overall';
 let CSV_BASE = './youtube_analytics_export/';
+const API_BASE = '/api';
+let apiAvailable = false;
 const CSV_FILES = {
   overview: 'overview_totals.csv',
   content: 'content_breakdown.csv',
@@ -989,56 +1131,61 @@ function parseSimpleYamlChannels(raw) {
 }
 
 async function loadChannelOptions() {
+  let manifestPayload = null;
+  let yamlChannels = [];
+
   try {
     const res = await fetch('./dashboard_channels.json?t=' + Date.now());
-    if (res.ok) {
-      const payload = await res.json();
-      const options = [
-        {
-          key: 'overall',
-          name: payload.overall?.name || 'Overall (All Channels)',
-          base: normalizeBasePath(payload.overall?.dataDir || 'youtube_analytics_export')
-        }
-      ];
-      (payload.channels || []).forEach(channel => {
-        if (!channel?.slug || !channel?.name) return;
-        options.push({
-          key: channel.slug,
-          name: channel.name,
-          base: normalizeBasePath(channel.dataDir || ('youtube_analytics_export_channels/' + channel.slug))
-        });
-      });
-      if (options.length > 1) {
-        channelOptions = options;
-        return;
-      }
-    }
+    if (res.ok) manifestPayload = await res.json();
   } catch (err) {
-    console.warn('dashboard_channels.json not available, falling back to channels.yaml');
+    console.warn('dashboard_channels.json not available');
   }
 
   try {
     const res = await fetch('./channels.yaml?t=' + Date.now());
-    if (!res.ok) {
-      channelOptions = [...DEFAULT_CHANNEL_OPTIONS];
-      return;
+    if (res.ok) {
+      const yaml = await res.text();
+      yamlChannels = parseSimpleYamlChannels(yaml);
     }
-    const yaml = await res.text();
-    const channels = parseSimpleYamlChannels(yaml);
-    channelOptions = [
-      ...DEFAULT_CHANNEL_OPTIONS,
-      ...channels
-        .filter(ch => ch.slug && ch.name)
-        .map(ch => ({
-          key: ch.slug,
-          name: ch.name,
-          base: normalizeBasePath('youtube_analytics_export_channels/' + ch.slug)
-        }))
-    ];
   } catch (err) {
-    console.warn('channels.yaml not available, using default overall option');
-    channelOptions = [...DEFAULT_CHANNEL_OPTIONS];
+    console.warn('channels.yaml not available');
   }
+
+  const optionMap = new Map();
+  optionMap.set('overall', { key: 'overall', name: 'Overall (All Channels)', base: './youtube_analytics_export/' });
+
+  if (manifestPayload) {
+    optionMap.set('overall', {
+      key: 'overall',
+      name: manifestPayload.overall?.name || 'Overall (All Channels)',
+      base: normalizeBasePath(manifestPayload.overall?.dataDir || 'youtube_analytics_export')
+    });
+
+    (manifestPayload.channels || []).forEach(channel => {
+      if (!channel?.slug || !channel?.name) return;
+      optionMap.set(channel.slug, {
+        key: channel.slug,
+        name: channel.name,
+        base: normalizeBasePath(channel.dataDir || ('youtube_analytics_export_channels/' + channel.slug))
+      });
+    });
+  }
+
+  yamlChannels
+    .filter(ch => ch.slug && ch.name)
+    .forEach(ch => {
+      const existing = optionMap.get(ch.slug);
+      optionMap.set(ch.slug, {
+        key: ch.slug,
+        name: ch.name,
+        base: existing?.base || normalizeBasePath('youtube_analytics_export_channels/' + ch.slug)
+      });
+    });
+
+  const options = [...optionMap.values()];
+  const overall = options.find(option => option.key === 'overall') || DEFAULT_CHANNEL_OPTIONS[0];
+  const others = options.filter(option => option.key !== 'overall').sort((a, b) => a.name.localeCompare(b.name));
+  channelOptions = [overall, ...others];
 }
 
 function getActiveChannel() {
@@ -1051,7 +1198,7 @@ function refreshChannelContext() {
   CSV_BASE = active.base;
   document.getElementById('heroChannel').textContent = active.name;
   document.getElementById('footnote').innerHTML =
-    `Source folder: <code>${active.base.replace('./', '')}</code>. Choose <strong>Overall</strong> for all-channel combined view or switch channel from the picker.`;
+    `Source folder: <code>${active.base.replace('./', '')}</code>. Use <strong>Refresh Data</strong> for the selected From/To filter. Add accounts with <strong>Connect Account</strong>.`;
 }
 
 function renderChannelPicker() {
@@ -1068,6 +1215,118 @@ function renderChannelPicker() {
   }
   picker.value = activeChannelKey;
   refreshChannelContext();
+}
+
+function defaultDateRange() {
+  const end = new Date();
+  end.setDate(end.getDate() - 2);
+  const start = new Date();
+  start.setDate(start.getDate() - 30);
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10)
+  };
+}
+
+function ensureFilterInputs() {
+  const startEl = document.getElementById('filterStart');
+  const endEl = document.getElementById('filterEnd');
+  if (startEl.value && endEl.value) return;
+  const range = defaultDateRange();
+  if (!startEl.value) startEl.value = range.start;
+  if (!endEl.value) endEl.value = range.end;
+}
+
+async function detectApiAvailability() {
+  try {
+    const res = await fetch(API_BASE + '/ping?t=' + Date.now());
+    apiAvailable = !!res.ok;
+  } catch (err) {
+    apiAvailable = false;
+  }
+}
+
+function setControlsDisabled(disabled) {
+  document.getElementById('reloadBtn').disabled = disabled;
+  document.getElementById('channelPicker').disabled = disabled;
+  document.getElementById('addAccountBtn').disabled = disabled;
+  document.getElementById('accountLabel').disabled = disabled;
+  document.getElementById('filterStart').disabled = disabled;
+  document.getElementById('filterEnd').disabled = disabled;
+}
+
+async function connectAccountAndAddChannels() {
+  if (!apiAvailable) {
+    setStatus('error', 'API unavailable. Start via dashboard_server.py to connect accounts from UI.');
+    return;
+  }
+  const labelEl = document.getElementById('accountLabel');
+  const accountLabel = labelEl.value.trim();
+
+  setControlsDisabled(true);
+  setStatus('loading', 'Starting Google OAuth for new account...');
+  try {
+    const res = await fetch(API_BASE + '/accounts/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account_label: accountLabel })
+    });
+    const payload = await res.json();
+    if (!res.ok || !payload.ok) throw new Error(payload.error || 'Failed to connect account');
+
+    labelEl.value = '';
+    await loadChannelOptions();
+    if (payload.added && payload.added.length) {
+      activeChannelKey = payload.added[payload.added.length - 1].slug;
+    }
+    renderChannelPicker();
+    const addedCount = payload.added ? payload.added.length : 0;
+    const skippedCount = payload.skipped ? payload.skipped.length : 0;
+    setStatus('ok', `Account connected. Added ${addedCount} channel(s), skipped ${skippedCount}.`);
+  } catch (err) {
+    setStatus('error', `Account connect failed: ${err.message}`);
+  } finally {
+    setControlsDisabled(false);
+  }
+}
+
+async function refreshDataFromApi() {
+  if (!apiAvailable) {
+    await loadAllData();
+    return;
+  }
+  ensureFilterInputs();
+  const startDate = document.getElementById('filterStart').value;
+  const endDate = document.getElementById('filterEnd').value;
+  if (startDate && endDate && startDate > endDate) {
+    setStatus('error', 'From date must be on or before To date.');
+    return;
+  }
+
+  setControlsDisabled(true);
+  setStatus('loading', `Refreshing export for ${startDate} → ${endDate}...`);
+  try {
+    const res = await fetch(API_BASE + '/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start_date: startDate, end_date: endDate })
+    });
+    const payload = await res.json();
+    if (!res.ok || !payload.ok) {
+      throw new Error(payload.stderrTail || payload.error || 'Export refresh failed');
+    }
+
+    const prevKey = activeChannelKey;
+    await loadChannelOptions();
+    activeChannelKey = channelOptions.some(opt => opt.key === prevKey) ? prevKey : 'overall';
+    renderChannelPicker();
+    await loadAllData();
+    setStatus('ok', `Refresh complete in ${payload.durationSec}s for ${startDate} → ${endDate}.`);
+  } catch (err) {
+    setStatus('error', `Refresh failed: ${err.message}`);
+  } finally {
+    setControlsDisabled(false);
+  }
 }
 
 function parseCSV(text) {
@@ -1443,8 +1702,8 @@ function renderVideoCards() {
       <article class="video-card">
         <div class="video-head">
           <div class="video-rank">${idx + 1}</div>
-          <div>
-            <h3 class="video-title">${clampTitle(video.title, 94)}</h3>
+          <div class="video-head-main">
+            <h3 class="video-title">${video.title || 'Untitled'}</h3>
             <div class="video-id">${video.video_id}</div>
           </div>
         </div>
@@ -2088,8 +2347,7 @@ function activateTab(tab, force = false) {
 async function loadAllData() {
   const active = getActiveChannel();
   setStatus('loading', 'Loading analytics data…');
-  document.getElementById('reloadBtn').disabled = true;
-  document.getElementById('channelPicker').disabled = true;
+  setControlsDisabled(true);
   try {
     const keys = Object.keys(CSV_FILES);
     const values = await Promise.all(keys.map(key => loadCSV(CSV_FILES[key])));
@@ -2110,8 +2368,7 @@ async function loadAllData() {
     console.error(err);
     setStatus('error', `Failed to load CSV files for ${active.name}: ${err.message}`);
   } finally {
-    document.getElementById('reloadBtn').disabled = false;
-    document.getElementById('channelPicker').disabled = false;
+    setControlsDisabled(false);
   }
 }
 
@@ -2119,7 +2376,8 @@ document.querySelectorAll('[data-tab-btn]').forEach(btn => {
   btn.addEventListener('click', () => activateTab(btn.dataset.tabBtn));
 });
 
-document.getElementById('reloadBtn').addEventListener('click', loadAllData);
+document.getElementById('reloadBtn').addEventListener('click', refreshDataFromApi);
+document.getElementById('addAccountBtn').addEventListener('click', connectAccountAndAddChannels);
 document.getElementById('channelPicker').addEventListener('change', event => {
   activeChannelKey = event.target.value;
   refreshChannelContext();
@@ -2127,8 +2385,13 @@ document.getElementById('channelPicker').addEventListener('change', event => {
 });
 
 async function initDashboard() {
+  ensureFilterInputs();
+  await detectApiAvailability();
   await loadChannelOptions();
   renderChannelPicker();
+  if (!apiAvailable) {
+    setStatus('error', 'API offline. Start via dashboard_server.py for Connect Account and Refresh Data with filters.');
+  }
   await loadAllData();
 }
 
