@@ -311,16 +311,20 @@ def fetch_breakdown_report(yt_analytics, start_date, end_date, breakdown="video"
     metrics = BREAKDOWN_METRICS[breakdown]
     print(f"\n📊 Fetching '{breakdown}' breakdown: {start_date} → {end_date}")
 
+    query_params = {
+        "ids": report_ids(channel_id),
+        "startDate": start_date,
+        "endDate": end_date,
+        "metrics": metrics,
+        "dimensions": breakdown,
+        "sort": "-views" if breakdown != "day" else "day",
+    }
+    # NOTE: For day-level queries, including maxResults can suppress zero-value days.
+    if breakdown != "day":
+        query_params["maxResults"] = 200
+
     try:
-        response = yt_analytics.reports().query(
-            ids=report_ids(channel_id),
-            startDate=start_date,
-            endDate=end_date,
-            metrics=metrics,
-            dimensions=breakdown,
-            maxResults=200,
-            sort="-views" if breakdown != "day" else "day"
-        ).execute()
+        response = yt_analytics.reports().query(**query_params).execute()
     except Exception as e:
         print(f"  ❌ Query failed: {e}")
         return pd.DataFrame()
@@ -710,7 +714,6 @@ def run_channel_export(
                 metrics="subscribersGained,subscribersLost",
                 dimensions="day",
                 sort="day",
-                maxResults=200,
             ),
         ),
         (
@@ -724,7 +727,6 @@ def run_channel_export(
                 metrics="views,engagedViews,estimatedMinutesWatched,averageViewDuration",
                 dimensions="day",
                 sort="day",
-                maxResults=200,
             ),
         ),
         (

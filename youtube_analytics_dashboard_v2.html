@@ -1198,7 +1198,7 @@ function refreshChannelContext() {
   CSV_BASE = active.base;
   document.getElementById('heroChannel').textContent = active.name;
   document.getElementById('footnote').innerHTML =
-    `Source folder: <code>${active.base.replace('./', '')}</code>. Use <strong>Refresh Data</strong> for the selected From/To filter. Add accounts with <strong>Connect Account</strong>.`;
+    `Source folder: <code>${active.base.replace('./', '')}</code>. Date fields apply instantly to day-based charts; use <strong>Refresh Data</strong> to regenerate all cards for that exact range.`;
 }
 
 function renderChannelPicker() {
@@ -1235,6 +1235,26 @@ function ensureFilterInputs() {
   const range = defaultDateRange();
   if (!startEl.value) startEl.value = range.start;
   if (!endEl.value) endEl.value = range.end;
+}
+
+function currentDateFilter() {
+  const start = document.getElementById('filterStart').value || '';
+  const end = document.getElementById('filterEnd').value || '';
+  return { start, end };
+}
+
+function applyDateFilterToRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return rows || [];
+  const { start, end } = currentDateFilter();
+  if (!start && !end) return rows;
+  if (!Object.prototype.hasOwnProperty.call(rows[0], 'day')) return rows;
+  return rows.filter(row => {
+    const day = String(row.day || '');
+    if (!day) return false;
+    if (start && day < start) return false;
+    if (end && day > end) return false;
+    return true;
+  });
 }
 
 async function detectApiAvailability() {
@@ -2351,15 +2371,19 @@ async function loadAllData() {
   try {
     const keys = Object.keys(CSV_FILES);
     const values = await Promise.all(keys.map(key => loadCSV(CSV_FILES[key])));
-    keys.forEach((key, idx) => { DATA[key] = values[idx]; });
+    keys.forEach((key, idx) => {
+      DATA[key] = applyDateFilterToRows(values[idx]);
+    });
     try {
       currentSummary = computeSummary();
       destroyAllCharts();
       renderedTabs.clear();
       renderMeta(currentSummary);
       activateTab(activeTab, true);
-      const nonEmpty = values.filter(rows => rows && rows.length).length;
-      setStatus('ok', `Loaded ${active.name} · ${nonEmpty}/${keys.length} datasets non-empty · ${new Date().toLocaleTimeString()}`);
+      const nonEmpty = keys.map(key => DATA[key]).filter(rows => rows && rows.length).length;
+      const { start, end } = currentDateFilter();
+      const rangeLabel = (start || end) ? `${start || '...'} → ${end || '...'}` : 'full exported range';
+      setStatus('ok', `Loaded ${active.name} · ${nonEmpty}/${keys.length} datasets non-empty · filter ${rangeLabel} · ${new Date().toLocaleTimeString()}`);
     } catch (err) {
       console.error(err);
       setStatus('error', `Data loaded, but dashboard render failed: ${err.message}`);
@@ -2381,6 +2405,24 @@ document.getElementById('addAccountBtn').addEventListener('click', connectAccoun
 document.getElementById('channelPicker').addEventListener('change', event => {
   activeChannelKey = event.target.value;
   refreshChannelContext();
+  loadAllData();
+});
+document.getElementById('filterStart').addEventListener('change', () => {
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  if (start && end && start > end) {
+    setStatus('error', 'From date must be on or before To date.');
+    return;
+  }
+  loadAllData();
+});
+document.getElementById('filterEnd').addEventListener('change', () => {
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  if (start && end && start > end) {
+    setStatus('error', 'From date must be on or before To date.');
+    return;
+  }
   loadAllData();
 });
 

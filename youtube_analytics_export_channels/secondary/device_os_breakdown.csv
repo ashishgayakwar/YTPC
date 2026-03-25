@@ -1,6 +1,6 @@
 ﻿deviceType,operatingSystem,views,engagedViews,estimatedMinutesWatched,watch_time_hours
-MOBILE,ANDROID,1201,276,126,2.1
-MOBILE,IOS,36,9,3,0.0
+MOBILE,ANDROID,1227,284,129,2.2
+MOBILE,IOS,38,11,4,0.1
 DESKTOP,MACINTOSH,12,9,3,0.0
 DESKTOP,WINDOWS,6,0,0,0.0
 TABLET,ANDROID,5,0,0,0.0
